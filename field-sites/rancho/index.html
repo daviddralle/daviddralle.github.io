@@ -986,7 +986,7 @@
         record.sources[point.source] = (record.sources[point.source] || 0) + 1;
       });
       return Array.from(months.values()).map((month) => ({
-        date: month,
+        date: month.date,
         [key]: key === 'precip_in'
           ? month.values.reduce((sum, item) => sum + item, 0)
           : key === 'wy_cumulative_in'
