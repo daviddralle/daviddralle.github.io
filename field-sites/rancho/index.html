@@ -1032,7 +1032,8 @@
             backgroundColor: metric.type === 'bar' ? colors : `${metric.color}1f`,
             borderWidth: metric.type === 'bar' ? 0 : 2,
             pointRadius: 0,
-            tension: .16,
+            tension: metric.cumulative ? 0 : .16,
+            stepped: metric.cumulative,
             fill: metric.type === 'line'
           }]
         },
