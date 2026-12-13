@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {storageChange,summarize}=require(process.argv[2]||require('node:path').resolve(__dirname,'../../field-sites/sfpuc/dashboard/quick-stats.js'));
+const {storageChange,storageSeries,summarize}=require(process.argv[2]||require('node:path').resolve(__dirname,'../../field-sites/sfpuc/dashboard/quick-stats.js'));
 const H=3600000,t=Date.parse('2026-11-16T00:00:00Z');
 const ts=h=>new Date(t+h*H).toISOString().slice(0,19).replace('T',' ');
 const soil=(h,a,b=a)=>[ts(h),...a,...b];
@@ -9,6 +9,22 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 const rows=[soil(0,all(10),all(30)),soil(2,all(20),all(20)),soil(4,all(30),all(10))];
 close(storageChange(rows,0,t,t+2*H).value,75);
 close(storageChange(rows,5,t,t+2*H).value,-75);
+// Reference each probe to its own complete-profile minimum for the water year.
+const series=storageSeries([soil(-2,all(0)),...rows],0,t);
+assert.equal(series.minimum.time,t);
+close(series.minimum.mm,75);
+assert.deepEqual(series.rows,[[ts(0),0],[ts(2),75],[ts(4),150]]);
+assert.deepEqual(storageSeries(rows,5,t).rows,[[ts(0),150],[ts(2),75],[ts(4),0]]);
+// Minima in different layers at different times must not be combined.
+const mixed=[soil(0,[20,0,0,0,0]),soil(2,[0,10,0,0,0]),soil(4,[0,0,null,0,0])];
+const bounds=[[0,10],[10,25],[25,40],[40,55],[55,75]];
+const integrated=storageSeries(mixed,0,t,bounds);
+close(integrated.minimum.mm,15);
+close(integrated.rows[0][1],5);
+assert.equal(integrated.rows[1][1],0);
+assert.equal(integrated.rows[2][1],null);
+assert.deepEqual(storageSeries(mixed.slice(2),0,t),{minimum:null,rows:[[ts(4),null]]});
+assert.deepEqual(storageSeries([],0,t),{minimum:null,rows:[]});
 // A 1-hour boundary interpolates between complete 2-hour profiles.
 close(storageChange(rows,0,t+H,t+4*H).value,112.5);
 // Zero readings are valid, but any missing layer invalidates that endpoint.

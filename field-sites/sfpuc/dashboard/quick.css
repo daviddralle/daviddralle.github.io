@@ -10,3 +10,11 @@
 
 /* Numeric summaries occupy only unused header space; plot geometry is unchanged. */
 main{position:relative}.window-metrics{position:absolute;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:12px;overflow:hidden}.window-metric{min-width:0;font-variant-numeric:tabular-nums;line-height:1.25}.metric-label,.metric-sub{display:block;color:var(--muted);font-size:11px;white-space:nowrap}.metric-value{display:block;font-size:19px;font-weight:550;white-space:nowrap;margin:3px 0;color:var(--ink)}.metric-sub{font-size:10px}.compact-metrics{gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}.compact-metrics .metric-value{font-size:14px;margin:0}.compact-metrics .metric-label{font-size:10px}.compact-metrics .metric-sub{display:none}#window-metrics-detail p{margin:5px 0}@media print{.window-metrics{display:none}}
+
+/* Keep the switch within the existing probe heading. */
+.probe-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.probe-heading h2{font-size:14px;font-weight:600;margin:0}
+.soil-switch{display:flex;gap:4px}
+.soil-switch button{min-height:0;font-size:11px;line-height:1.6;padding:0 8px}
+@media(pointer:coarse){.soil-switch button{position:relative}.soil-switch button::after{content:"";position:absolute;inset:-5px 0}}
+@media print{.soil-switch{display:none}}

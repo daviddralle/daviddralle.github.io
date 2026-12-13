@@ -2,6 +2,7 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s), H=3600000, palettes={moisture:['#ffffd9','#c7e9b4','#41b6c4','#225ea8','#081d58'],temperature:['#2b59a3','#82b6c9','#f2f0e6','#e5aa65','#b4482c']};
 let data,windowHours='72',charts=[],heatJobs=[],loadVersion=0,cursorTime=null;
+let soilMode=new URLSearchParams(location.search).get('soil')==='storage'?'storage':'layers';
 const time=s=>Date.parse(s.replace(' ','T')+'Z'), fmt=(t,short=false)=>new Date(t).toLocaleString('en-US',{timeZone:'UTC',month:'short',day:'numeric',...(short?{}:{hour:'numeric',minute:'2-digit',hour12:false})});
 const finite=Number.isFinite, display=(v,d=2)=>finite(v)?Number(v).toFixed(d):'—';
 function extent(){const end=time((data.latest_display_time||data.latest_logger_time));return [windowHours==='wy'?time(data.water_year_start):end-Number(windowHours)*H,end];}
@@ -100,14 +101,46 @@ function renderWindowMetrics(start,end){
  const detail=$('#window-metrics-detail');detail.replaceChildren();for(const text of details){const p=document.createElement('p');p.textContent=text;detail.append(p);}
  placeWindowMetrics();
 }
+function renderSoil(moisture){
+ const storage=soilMode==='storage';
+ const title=storage?'Soil storage · 0–75 cm':'Soil moisture · layers';
+ const unit=storage?'mm above WY min':'m³/m³';
+ document.querySelectorAll('[data-soil]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.soil===soilMode)));
+ document.querySelectorAll('[data-soil-title]').forEach(el=>el.textContent=title);
+ document.querySelectorAll('[data-soil-unit]').forEach(el=>el.textContent=unit);
+ const [start,end]=extent();
+ const depths=data.soil.moisture_layer_bounds_cm||[[0,15],[15,30],[30,45],[45,60],[60,75]];
+ const references=[];
+ const depthColors=['#84d9df','#79b98e','#dec17f','#d4938a','#ac9dd2'];
+ for(const [probe,offset] of [['T',0],['U',5]]){
+  const id='soil-'+probe+'-chart',canvas=$('#'+id),empty=$('#storage-'+probe+'-empty');
+  canvas.setAttribute('aria-label','GroPoint '+probe+' '+title+' ('+unit+')');
+  empty.hidden=true;
+  if(!storage){
+   line(id,depths.map((depth,i)=>({label:depth.join('–')+' cm',data:points(data.soil.rows,offset+i+1,Infinity,.01),borderColor:depthColors[i]})),'m³/m³',{min:moisture[0],max:moisture[1]});
+   continue;
+  }
+  const series=QuickStats.storageSeries(data.soil.rows,offset,time(data.water_year_start),depths);
+  if(series.minimum)references.push(probe+' reached '+display(series.minimum.mm,2)+' mm on '+fmt(series.minimum.time)+' PST.');
+  const values=points(series.rows,1,2.5);
+  empty.hidden=values.some(p=>p.x>=start&&p.x<=end&&finite(p.y));
+  // Keep isolated observations visible on either side of a gap.
+  const pointRadius=ctx=>{
+   const i=ctx.dataIndex,d=ctx.dataset.data;
+   return !finite(d[i-1]?.y)&&!finite(d[i+1]?.y)?2.5:0;
+  };
+  line(id,[{label:'ΔS · '+probe,data:values,pointRadius,borderColor:'#84d9df'}],'mm');
+ }
+ const reference=$('#storage-reference');
+ reference.hidden=!references.length;
+ reference.textContent='Observed minima for WY '+data.water_year+'. '+references.join(' ');
+}
 function render(){if(!data)return;charts.forEach(c=>c.destroy());charts=[];heatJobs=[];cursorTime=null;$('#response-time').textContent='Fixed PST';document.querySelectorAll('[data-window]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.window===windowHours)));
  const [start,end]=extent();renderWindowMetrics(start,end);$('#through').textContent='Through '+fmt(end)+' · PST';const receipt=new Date(data.received_through_utc);$('#received').textContent='Received '+receipt.toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
  const sap=data.sap.sensors.map((s,i)=>({label:'Sensor '+s,data:points(data.sap.normalized_rows,i+1,3)}));line('sap-chart',sap,'',{min:0,max:1});$('#sap-empty').hidden=sap.some(s=>s.data.some(p=>p.x>=start&&p.x<=end&&finite(p.y)));
  const moisture=scaleRange(0,10,'moisture'),temp=scaleRange(10,14,'temperature');for(const [type,range,offsets,positions] of [['moisture',moisture,[0,5],(data.soil.moisture_midpoints_cm||[7.5,22.5,37.5,52.5,67.5])],['temperature',temp,[10,17],(data.soil.temperature_depths_cm||[3.5,10,20,30,45,60,75])]]){document.querySelectorAll('[data-scale="'+type+'-low"]').forEach(el=>el.textContent=display(range[0],type==='moisture'?2:0));document.querySelectorAll('[data-scale="'+type+'-high"]').forEach(el=>el.textContent=display(range[1],type==='moisture'?2:0));['T','U'].forEach((s,i)=>{const job=()=>heat($('#'+type+'-'+s),offsets[i],positions,type,range);heatJobs.push(job);job();});}
  document.querySelectorAll('[data-rain-title]').forEach(el=>el.textContent='Cumulative rainfall · WY '+data.water_year);$('#rain-note').textContent=display(data.rainfall.total_recorded_mm,1)+' mm recorded'+(data.rainfall.first_interval_end?' since '+fmt(time(data.rainfall.first_interval_end),true):'')+(data.rainfall.complete_water_year_to_latest_weather?'':' · incomplete water year');for(const id of ['rain-chart','rain-T-chart','rain-U-chart'])line(id,[{label:'Recorded rainfall',data:points(data.rainfall.rows,1,1.5),borderColor:'#79b9e3'}],'mm');
- const depths=data.soil.moisture_layer_bounds_cm||[[0,15],[15,30],[30,45],[45,60],[60,75]];
- const depthColors=['#84d9df','#79b98e','#dec17f','#d4938a','#ac9dd2'];
- for(const [probe,offset] of [['T',0],['U',5]])line('soil-'+probe+'-chart',depths.map((depth,i)=>({label:depth.join('–')+' cm',data:points(data.soil.rows,offset+i+1,Infinity,.01),borderColor:depthColors[i]})),'m³/m³',{min:moisture[0],max:moisture[1]});
+ renderSoil(moisture);
  const weather=data.weather;
  const ti=weather.fields.indexOf('AirT_C_Avg')+1,ri=weather.fields.indexOf('RH_Avg')+1;
  const vpdRows=weather.rows.map(r=>[r[0],vpd(r[ti],r[ri])]);
@@ -119,5 +152,14 @@ new ResizeObserver(()=>placeWindowMetrics()).observe($('header'));
 async function load(){const version=++loadVersion;try{const r=await fetch('data/quick.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);const next=await r.json();if(version!==loadVersion)return;if(next.schema_version!==1)throw Error('Unsupported data');data=next;$('#load-error').hidden=true;render();}catch(e){$('#load-error').hidden=false;$('#load-error').textContent='The latest observations could not be loaded. Any plots still visible show the previous update.';console.error(e);}}
 $('#battery-shortcut').addEventListener('click',()=>{const extra=$('#extra-observations');extra.open=true;$('#battery-shortcut').setAttribute('aria-expanded','true');requestAnimationFrame(()=>{$('#power-chart').closest('article').scrollIntoView({behavior:'smooth',block:'center'});});});
 $('#extra-observations').addEventListener('toggle',()=>{$('#battery-shortcut').setAttribute('aria-expanded',String($('#extra-observations').open));charts.forEach(c=>c.resize());});
+document.querySelectorAll('[data-soil]').forEach(b=>b.addEventListener('click',()=>{
+ if(soilMode===b.dataset.soil)return;
+ soilMode=b.dataset.soil;
+ const url=new URL(location.href);
+ if(soilMode==='storage')url.searchParams.set('soil',soilMode);
+ else url.searchParams.delete('soil');
+ history.replaceState(history.state,'',url);
+ render();
+}));
 document.querySelectorAll('[data-window]').forEach(b=>b.addEventListener('click',()=>{windowHours=b.dataset.window;render();}));let resize;window.addEventListener('resize',()=>{cancelAnimationFrame(resize);resize=requestAnimationFrame(()=>{heatJobs.forEach(f=>f());placeWindowMetrics();});});load();setInterval(()=>{if(!document.hidden)load();},600000);
 })();

@@ -1,4 +1,4 @@
-/* Window summaries. VWC input is percent; layer thickness is centimetres. */
+/* Soil storage and window summaries. VWC input is percent; layer thickness is centimetres. */
 (function(root){
 'use strict';
 const H=3600000, finite=Number.isFinite;
@@ -7,6 +7,24 @@ const defaultBounds=[[0,15],[15,30],[30,45],[45,60],[60,75]];
 function profile(row,offset,count){
  const values=row.slice(offset+1,offset+count+1);
  return values.length===count&&values.every(finite)?values:null;
+}
+function storageMm(values,bounds){
+ return values.reduce((sum,v,i)=>sum+v/100*(bounds[i][1]-bounds[i][0])*10,0);
+}
+// Integrate first. The driest layers need not occur at the same time.
+function storageSeries(rows,offset,wyStart,bounds=defaultBounds){
+ const series=[];
+ let minimum=null;
+ for(const row of rows){
+  const t=stamp(row[0]);
+  if(t<wyStart)continue;
+  const values=profile(row,offset,bounds.length);
+  const mm=values?storageMm(values,bounds):null;
+  if(mm!==null&&(!minimum||mm<minimum.mm))minimum={time:t,mm};
+  series.push([row[0],mm]);
+ }
+ for(const point of series)if(point[1]!==null)point[1]-=minimum.mm;
+ return {rows:series,minimum};
 }
 function storageChange(rows,offset,start,end,bounds=defaultBounds){
  // Two-hour observations are current; never interpolate across an outage.
@@ -23,7 +41,7 @@ function storageChange(rows,offset,start,end,bounds=defaultBounds){
  let final=null;
  for(let i=rows.length-1;i>=0;i--){const t=stamp(rows[i][0]);if(t>end)continue;if(end-t>maxGap||t<=start)break;const v=profile(rows[i],offset,n);if(v){final={time:t,values:v};break;}}
  if(!final)return {value:null,reason:'No complete profile within 2.5 hours of the window end.'};
- const value=final.values.reduce((sum,v,i)=>sum+(v-initial.values[i])/100*(bounds[i][1]-bounds[i][0])*10,0);
+ const value=storageMm(final.values.map((v,i)=>v-initial.values[i]),bounds);
  return {value,initial,final,depthCm:bounds.at(-1)[1]-bounds[0][0]};
 }
 function summarize(data,start,end){
@@ -42,6 +60,6 @@ function summarize(data,start,end){
  const values=temperatures.map(p=>p.value),bounds=data.soil.moisture_layer_bounds_cm||defaultBounds;
  return {start,end,rain:{value:coveredMs?total:null,coveredMs,coverage:coveredMs/(end-start),apportioned,lastRain},temperature:{min:values.length?Math.min(...values):null,max:values.length?Math.max(...values):null,latest:temperatures.at(-1)||null,count:values.length},storage:{T:storageChange(data.soil.rows,0,start,end,bounds),U:storageChange(data.soil.rows,5,start,end,bounds)}};
 }
-const api={summarize,storageChange};
+const api={summarize,storageChange,storageSeries};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.QuickStats=api;
 })(typeof globalThis==='object'?globalThis:this);
