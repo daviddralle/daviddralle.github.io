@@ -131,41 +131,6 @@
       outline-offset: 2px;
     }
 
-    .hero {
-      position: relative;
-      overflow: hidden;
-      margin-top: -90px;
-      padding: 148px 0 142px;
-      color: white;
-      background:
-        repeating-radial-gradient(ellipse at 88% 115%, transparent 0 27px, rgba(255,255,255,.055) 28px 29px),
-        linear-gradient(125deg, var(--pine-950) 0%, var(--pine-800) 64%, #315f50 100%);
-    }
-
-    .hero::after {
-      content: "";
-      position: absolute;
-      right: -8%;
-      bottom: -170px;
-      width: 620px;
-      height: 410px;
-      border-radius: 50%;
-      background: rgba(147, 197, 213, .10);
-      filter: blur(1px);
-      transform: rotate(-12deg);
-    }
-
-    .hero-inner {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1.4fr) minmax(260px, .6fr);
-      gap: 70px;
-      align-items: end;
-      width: min(1180px, calc(100% - 40px));
-      margin: 0 auto;
-    }
-
     .eyebrow {
       margin: 0 0 16px;
       color: #c7dfd2;
@@ -177,36 +142,10 @@
 
     h1, h2, h3, p { margin-top: 0; }
 
-    h1 {
-      max-width: 760px;
-      margin-bottom: 18px;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(48px, 8vw, 88px);
-      font-weight: 500;
-      letter-spacing: -.055em;
-      line-height: .96;
-    }
-
-    .hero-copy {
-      max-width: 640px;
-      margin-bottom: 0;
-      color: rgba(255,255,255,.72);
-      font-size: clamp(16px, 2vw, 19px);
-    }
-
-    .live-panel {
-      padding: 22px;
-      border: 1px solid rgba(255,255,255,.16);
-      border-radius: var(--radius-lg);
-      background: rgba(8, 32, 26, .34);
-      backdrop-filter: blur(14px);
-    }
-
     .status-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
       font-weight: 750;
     }
 
@@ -231,7 +170,7 @@
       position: relative;
       z-index: 2;
       width: min(1180px, calc(100% - 40px));
-      margin: -74px auto 0;
+      margin: 0 auto;
       padding-bottom: 80px;
     }
 
@@ -314,7 +253,7 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 1px;
       overflow: hidden;
       margin: 18px 0;
@@ -326,13 +265,6 @@
     .summary-item { padding: 18px 20px; background: rgba(255,253,247,.94); }
     .summary-item span { display: block; color: var(--muted); font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
     .summary-item strong { display: block; margin-top: 7px; font-family: Georgia, "Times New Roman", serif; font-size: 23px; font-weight: 500; }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
 
     .segmented {
       display: inline-flex;
@@ -363,14 +295,12 @@
 
     .chart-wrap {
       position: relative;
-      min-height: 330px;
-      padding: 14px 10px 4px;
+      height: clamp(195px, 27vh, 245px);
+      padding: 10px 6px 4px;
       border: 1px solid var(--line);
       border-radius: var(--radius-lg);
       background: linear-gradient(180deg, #fffefa, #f8f6ee);
     }
-
-    .chart-wrap canvas { width: 100% !important; height: 320px !important; }
 
     .chart-empty {
       position: absolute;
@@ -383,8 +313,6 @@
     }
 
     .chart-empty.visible { display: grid; }
-
-    .history-panel { margin-top: 18px; }
 
     .download-row {
       display: flex;
@@ -489,31 +417,24 @@
     footer a { color: white; }
 
     @media (max-width: 980px) {
-      .hero-inner { grid-template-columns: 1fr; gap: 34px; }
-      .live-panel { max-width: 420px; }
       .conditions-grid { grid-template-columns: repeat(2, 1fr); }
       .condition-card.primary { grid-column: span 2; }
-      .summary-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media (max-width: 680px) {
       .topbar { width: min(100% - 28px, 1180px); }
       .nav-links a[href="#sources"] { display: none; }
-      .hero { padding-top: 132px; padding-bottom: 116px; }
-      .hero-inner, .layout { width: min(100% - 28px, 1180px); }
-      .layout { margin-top: -58px; }
+      .layout { width: min(100% - 28px, 1180px); }
       .conditions-grid { grid-template-columns: 1fr 1fr; }
       .condition-card { min-height: 142px; padding: 17px; }
       .source-grid { grid-template-columns: 1fr; }
       .panel-heading { align-items: flex-start; flex-direction: column; }
-      .controls { align-items: flex-start; flex-direction: column; }
     }
 
     @media (max-width: 420px) {
       .conditions-grid { grid-template-columns: 1fr; }
       .condition-card.primary { grid-column: auto; }
-      .nav-links a { padding-inline: 8px; }
-      .summary-grid { grid-template-columns: 1fr; }
+      .site-nav > div { gap: 14px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -521,7 +442,7 @@
     }
   </style>
   <link rel="stylesheet" href="rancho.css?v=2141db7f2eeb">
-  <link rel="stylesheet" href="weather-atlas.css?v=fa077f3e01cf">
+  <link rel="stylesheet" href="weather-atlas.css?v=4e77488f06d8">
   <link rel="stylesheet" href="forecast.css?v=1">
   <link rel="canonical" href="https://daviddralle.github.io/field-sites/rancho/">
   <meta property="og:type" content="website">
@@ -532,11 +453,11 @@
   <meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="weather-page">
-<nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="./" aria-current="page">Weather</a><a href="atlas/">Field Atlas</a></div></nav>
+<nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="./" aria-current="page">Weather</a><a class="mobile-forecast" href="#forecast">Forecast</a><a href="atlas/">Field Atlas</a></div></nav>
   <div class="site-shell">
     <header>
       <nav class="topbar" aria-label="Rancho Venada navigation">
-        <a class="brand" href="atlas/"><img class="brand-logo" src="rancho-logo.svg" width="62" height="52" alt=""><span class="brand-title">Rancho Venada <small>Weather</small></span></a>
+        <a class="brand" href="atlas/"><img class="brand-logo" src="rancho-logo.svg" width="62" height="52" alt=""><h1 class="brand-title">Rancho Venada <small>Weather</small></h1></a>
         <div class="nav-links">
           <a href="#forecast">Forecast</a>
           <a href="#sources">Data sources</a>
@@ -546,23 +467,70 @@
           </div>
         </div>
       </nav>
-      <section class="hero">
-        <div class="hero-inner">
-          <div>
-            <p class="eyebrow">Mountain House · California Coast Ranges</p>
-            <h1>Weather & climate</h1>
-            <p class="hero-copy">Current station observations, a <a href="#forecast">15-day ensemble forecast</a> and daily records from Ambient Weather, Dendra and PRISM.</p>
-          </div>
-          <aside class="live-panel" aria-live="polite">
-            <div class="status-row"><span class="status-dot" id="status-dot"></span><span id="status-text">Loading station feed</span></div>
-            <p class="updated-label" id="updated-label">Reading the latest Ambient observation…</p>
-          </aside>
+      <div class="station-info">
+        <span class="eyebrow">Mountain House · California Coast Ranges</span>
+        <div class="station-status" aria-live="polite">
+          <span class="status-row"><span class="status-dot" id="status-dot"></span><span id="status-text">Loading station feed</span></span>
+          <span class="updated-label" id="updated-label">Reading the latest Ambient observation…</span>
         </div>
-      </section>
+      </div>
     </header>
 
     <main class="layout">
       <div class="error-banner" id="error-banner" role="alert">Live data could not be loaded. The historical downloads remain available below.</div>
+
+      <div class="weather-plots">
+        <section class="panel recent-panel" aria-labelledby="recent-heading">
+          <div class="plot-heading">
+            <h2 id="recent-heading">Recent observations</h2>
+            <div class="segmented" id="recent-range" role="group" aria-label="Recent time window">
+              <button type="button" data-value="24h" aria-pressed="false">24 h</button>
+              <button class="active" type="button" data-value="48h" aria-pressed="true">48 h</button>
+              <button type="button" data-value="72h" aria-pressed="false">72 h</button>
+              <button type="button" data-value="7d" aria-pressed="false">7 days</button>
+            </div>
+          </div>
+          <div class="segmented" id="recent-metric" role="group" aria-label="Recent variable">
+            <button class="active" type="button" data-value="temp_f" aria-pressed="true">Temperature</button>
+            <button type="button" data-value="rain_in" aria-pressed="false">Rainfall</button>
+            <button type="button" data-value="rain_cumulative_in" aria-pressed="false">Cumulative rain</button>
+            <button type="button" data-value="humidity_pct" aria-pressed="false">Humidity</button>
+            <button type="button" data-value="wind_mph" aria-pressed="false">Wind</button>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="recent-chart" role="img" aria-label="Recent weather observations"></canvas>
+            <div class="chart-empty" id="recent-empty">No recent observations are available for this metric.</div>
+          </div>
+          <div class="rain-summary" aria-live="polite">
+            <div><span id="recent-rain-label">Observed rainfall · 48 hours</span><strong id="recent-rain-total">—</strong></div>
+            <p id="recent-rain-note"></p>
+          </div>
+        </section>
+
+        <section class="panel history-panel" aria-labelledby="history-heading">
+          <div class="plot-heading">
+            <h2 id="history-heading">Water-year precipitation</h2>
+            <div class="segmented" id="history-range" role="group" aria-label="Historical time window">
+              <button class="active" type="button" data-value="wy" aria-pressed="true">Water year</button>
+              <button type="button" data-value="5y" aria-pressed="false">5 years</button>
+              <button type="button" data-value="all" aria-pressed="false">All</button>
+            </div>
+          </div>
+          <div class="segmented" id="history-metric" role="group" aria-label="Historical variable">
+            <button class="active" type="button" data-value="wy_cumulative_in" aria-pressed="true">Cumulative precip.</button>
+            <button type="button" data-value="precip_in" aria-pressed="false">Daily precip.</button>
+            <button type="button" data-value="temp_mean_f" aria-pressed="false">Mean temperature</button>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="history-chart" role="img" aria-label="Historical daily weather record"></canvas>
+            <div class="chart-empty" id="history-empty">This source does not include the selected metric for that period.</div>
+          </div>
+          <div class="rain-summary">
+            <div><span>Precipitation since Oct 1</span><strong id="wy-rain">—</strong></div>
+            <p>PRISM fills gaps in the station precipitation record.</p>
+          </div>
+        </section>
+      </div>
 
       <section class="conditions-grid loading" id="conditions" aria-label="Current conditions">
         <article class="condition-card primary">
@@ -593,43 +561,9 @@
       </section>
 
       <section class="summary-grid" aria-label="Weather summary">
-        <div class="summary-item"><span>Water-year precipitation</span><strong id="wy-rain">—</strong></div>
         <div class="summary-item"><span>Precipitation · 24h</span><strong id="rain-24h">—</strong></div>
         <div class="summary-item"><span>Air temperature range · today</span><strong id="today-range">—</strong></div>
         <div class="summary-item"><span>Peak wind gust · 24h</span><strong id="peak-gust">—</strong></div>
-      </section>
-
-      <section class="panel recent-panel" aria-labelledby="recent-heading">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow" style="color:var(--pine-700)">Ambient Weather · five-minute observations</p>
-            <h2 id="recent-heading">Recent observations</h2>
-            <p>Air temperature, rainfall totals, relative humidity, and wind speed.</p>
-          </div>
-          <div class="controls" aria-label="Recent chart controls">
-            <div class="segmented" id="recent-metric">
-              <button class="active" type="button" data-value="temp_f" aria-pressed="true">Temperature</button>
-              <button type="button" data-value="rain_in" aria-pressed="false">Rainfall</button>
-              <button type="button" data-value="rain_cumulative_in" aria-pressed="false">Cumulative rain</button>
-              <button type="button" data-value="humidity_pct" aria-pressed="false">Humidity</button>
-              <button type="button" data-value="wind_mph" aria-pressed="false">Wind</button>
-            </div>
-            <div class="segmented" id="recent-range" role="group" aria-label="Recent time window">
-              <button type="button" data-value="24h" aria-pressed="false">24 hours</button>
-              <button class="active" type="button" data-value="48h" aria-pressed="true">48 hours</button>
-              <button type="button" data-value="72h" aria-pressed="false">72 hours</button>
-              <button type="button" data-value="7d" aria-pressed="false">7 days</button>
-            </div>
-          </div>
-        </div>
-        <div class="recent-rain-summary" aria-live="polite">
-          <div><span id="recent-rain-label">Observed rainfall · 48 hours</span><strong id="recent-rain-total">—</strong></div>
-          <p id="recent-rain-note">Rainfall accumulated within the selected window.</p>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="recent-chart" role="img" aria-label="Recent weather observations"></canvas>
-          <div class="chart-empty" id="recent-empty">No recent observations are available for this metric.</div>
-        </div>
       </section>
 
       <section class="panel" id="forecast" aria-labelledby="forecast-heading">
@@ -683,32 +617,6 @@
             <p>Green bars show the fraction of members with at least 0.01 in (0.254 mm) in 12 hours, averaged equally across available ensembles. This is an uncalibrated frequency. The gray area shows mean cloud cover.</p>
             <p>Data from <a href="https://open-meteo.com/en/docs/ensemble-api">Open-Meteo</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, using ECMWF, NOAA, Environment and Climate Change Canada, DWD and UK Met Office forecasts. <a href="forecast.json" download>Download 12-hour values (mm, °C, %)</a></p>
           </details>
-        </div>
-      </section>
-
-      <section class="panel history-panel" aria-labelledby="history-heading">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow" style="color:var(--pine-700)">Daily and water-year summaries</p>
-            <h2 id="history-heading">Precipitation and air temperature</h2>
-            <p>Water years begin October 1. Station observations are used where complete; PRISM fills precipitation gaps.</p>
-          </div>
-          <div class="controls" aria-label="Historical chart controls">
-            <div class="segmented" id="history-metric">
-              <button class="active" type="button" data-value="wy_cumulative_in" aria-pressed="true">Cumulative WY precipitation</button>
-              <button type="button" data-value="precip_in" aria-pressed="false">Daily precipitation</button>
-              <button type="button" data-value="temp_mean_f" aria-pressed="false">Mean temperature</button>
-            </div>
-            <div class="segmented" id="history-range">
-              <button class="active" type="button" data-value="wy" aria-pressed="true">Water year</button>
-              <button type="button" data-value="5y" aria-pressed="false">5 years</button>
-              <button type="button" data-value="all" aria-pressed="false">All</button>
-            </div>
-          </div>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="history-chart" role="img" aria-label="Historical daily weather record"></canvas>
-          <div class="chart-empty" id="history-empty">This source does not include the selected metric for that period.</div>
         </div>
       </section>
 
@@ -918,7 +826,7 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: '#a6bbc0', maxTicksLimit: historical ? 10 : 8, maxRotation: 0 }
+            ticks: { color: '#a6bbc0', maxTicksLimit: 6, autoSkipPadding: 24, maxRotation: 0 }
           },
           y: {
             beginAtZero: metric.type === 'bar' || metric.beginAtZero === true,
@@ -994,7 +902,7 @@
       $('recent-rain-total').textContent = formatMeasurement(window.total, 'precipitation', { us: 3, metric: 2 });
       $('recent-rain-note').textContent = window.total == null
         ? 'No rainfall observations are available for this window.'
-        : `${window.incomplete ? 'Partial coverage · sums available rainfall observations. ' : 'Accumulated within the selected window. '}Window ends ${new Date(window.latest).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`;
+        : `${window.incomplete ? 'Partial coverage · sums available rainfall observations. ' : ''}Window ends ${new Date(window.latest).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`;
       if (typeof Chart === 'undefined') return;
       const metric = displayMetric(recentMetrics[recentState.metric]);
       const points = window.points;
@@ -1071,9 +979,14 @@
     function renderHistoryChart() {
       if (!weatherData || typeof Chart === 'undefined') return;
       const metric = displayMetric(historyMetrics[historyState.metric]);
+      const monthly = historyState.range === 'all';
+      if (monthly) metric.label = metric.label.replace(/^Daily /, 'Monthly ');
+      $('history-heading').textContent = metric.cumulative ? 'Water-year precipitation' : metric.label;
+      $('history-chart').setAttribute('aria-label', metric.label);
+      $('history-metric').querySelector('[data-value="precip_in"]').textContent = monthly ? 'Monthly precip.' : 'Daily precip.';
       let points = addWaterYearCumulative(weatherData.daily_history)
         .filter((point) => point.date >= historyRangeStart() && point[historyState.metric] != null);
-      if (historyState.range === 'all') points = aggregateMonthly(points, historyState.metric);
+      if (monthly) points = aggregateMonthly(points, historyState.metric);
       $('history-empty').classList.toggle('visible', points.length === 0);
       if (historyChart) historyChart.destroy();
       if (!points.length) return;
