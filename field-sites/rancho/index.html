@@ -434,7 +434,8 @@
     @media (max-width: 420px) {
       .conditions-grid { grid-template-columns: 1fr; }
       .condition-card.primary { grid-column: auto; }
-      .site-nav > div { gap: 14px; }
+      .site-nav > div { gap: 10px; }
+      .site-nav { padding-inline: 8px; gap: 6px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -453,7 +454,7 @@
   <meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="weather-page">
-<nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="./" aria-current="page">Weather</a><a class="mobile-forecast" href="#forecast">Forecast</a><a href="atlas/">Field Atlas</a></div></nav>
+<nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="./" aria-current="page">Weather</a><a href="dashboard/">Data</a><a class="mobile-forecast" href="#forecast">Forecast</a><a href="atlas/">Field Atlas</a></div></nav>
   <div class="site-shell">
     <header>
       <nav class="topbar" aria-label="Rancho Venada navigation">

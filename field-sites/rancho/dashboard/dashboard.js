@@ -1,0 +1,301 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const STEP=1800000, DAY=48*STEP;
+const colors=['#77dace','#f3bf76','#bdabff','#8dc6ff','#d0e785','#f39297','#c6cace','#ef9cde','#8ad1a2'];
+const ids={weather:'TableRV',soil:'SoilMoisture',gro:'GropointTable',sap:'Sap_Flow_Data',stem:'Stem_Water_Data'};
+const panels=[], cache=new Map();
+let meta, selection='7', from, through, latest, first, loadId=0, slots=[], rows={}, selectedAt=null;
+const asTime=s=>Date.parse(s.replace(' ','T')+'Z');
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const time=t=>new Date(t).toISOString().slice(11,16);
+const day=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'});
+const label=t=>day(t)+' · '+time(t);
+const fmt=v=>v==null?'—':Number(v.toPrecision(5)).toString();
+function unit(u){
+  return ({'m^3/m^3':'m³/m³','Deg C':'°C','meters/second':'m/s','degrees':'°','W/m^2':'W/m²','kJ/m^2':'kJ/m²','kJ/m^3':'kJ/m³','L/hr':'L/h','cm/hr':'cm/h','Volts':'V','secs':'s','sec':'s','nSec':'ns','unitless':'1'})[u]??u;
+}
+function el(tag,text,cls){
+  const e=document.createElement(tag);
+  if(text!==undefined)e.textContent=text;
+  if(cls)e.className=cls;
+  return e;
+}
+function group(title,table,keys,names,bar=false){
+  const m=meta.tables[table], cols=keys.map(k=>m.keys.indexOf(k)+2);
+  if(cols.some(j=>j<2))throw Error('Missing column for '+title);
+  return {title,table,keys,cols,names,bar,unit:unit(m.units[cols[0]-2])};
+}
+function setup(){
+  const soil=[],sap=[],stem=[],weather=[];
+  const channels='abcdefgh'.split('');
+  const sensors=[1,2,3,4,5];
+  for(const [f,title] of Object.entries({VWC:'Water content',SoilT:'Temperature',EC:'Conductivity',P:'P',PA:'PA',VR:'VR'}))
+    soil.push(group(title,ids.soil,sensors.map(i=>f+'_'+i+'_Avg'),sensors.map(String)));
+  for(const n of [6,7,8,9])for(const type of ['M','T']){
+    const keys=meta.tables[ids.gro].keys.filter(k=>k.startsWith('gro'+type+n+'_'));
+    const title='GroPoint '+n+' · '+(type==='M'?'Water content':'Temperature');
+    soil.push(group(title,ids.gro,keys,keys.map(k=>'Seg. '+k.split('_')[1])));
+  }
+  for(const [groups,table,options] of [
+    [sap,ids.sap,{TotalSapFlow:'Total flow',Vh_Outer:'Heat velocity · outer',Vh_Inner:'Heat velocity · inner',Alpha_Outer:'Alpha · outer',Alpha_Inner:'Alpha · inner',Beta_Outer:'Beta · outer',Beta_Inner:'Beta · inner',Tmax_Outer:'Tmax · outer',Tmax_Inner:'Tmax · inner'}],
+    [stem,ids.stem,{SWC_Outer:'Water content · outer',SWC_Inner:'Water content · inner',Heat_Capacity_Outer:'Heat capacity · outer',Heat_Capacity_Inner:'Heat capacity · inner',Pulse_Energy:'Pulse energy',Pulse_Duration:'Pulse duration'}]
+  ])for(const [f,title] of Object.entries(options))
+    groups.push(group(title,table,channels.map(c=>f+'_'+c),channels.map(c=>c.toUpperCase())));
+  for(const [title,f,parts] of [
+    ['Air temperature','AirTemp_C','Avg Max Min'],['Rainfall per interval','Rain_mm'],['Battery voltage','BattV','Avg'],
+    ['Relative humidity','RH','Max Min'],['Wind speed','WS_ms','Avg Max Min'],['Wind direction','WindDir'],
+    ['Pressure','BP_mbar'],['Solar radiation','SlrW','Avg Max Min'],['Solar energy','SlrkJ','Tot'],['Panel temperature','PTemp_C','Avg']
+  ]){
+    const keys=parts?parts.split(' ').map(p=>f+'_'+p):[f];
+    weather.push(group(title,ids.weather,keys,parts?parts.split(' '):[title],f==='Rain_mm'));
+  }
+  for(const [name,groups] of [['Soil',soil],['Sap flow',sap],['Weather & power',weather],['Stem water',stem]]){
+    const node=$('panel').content.firstElementChild.cloneNode(true);
+    node.querySelector('h2').textContent=name;
+    const select=node.querySelector('select');
+    select.setAttribute('aria-label',name+' measurement');
+    groups.forEach((g,i)=>select.add(new Option(g.title+(g.unit?' ('+g.unit+')':''),i)));
+    const p={name,node,groups,select,canvas:node.querySelector('canvas'),hidden:new Set()};
+    select.onchange=()=>{p.hidden.clear();plot(p)};
+    node.querySelector('.download').onclick=()=>download(p.g.table,p.g.cols);
+    p.canvas.onpointermove=e=>{
+      if(!p.chart)return;
+      const i=p.chart.scales.x.getValueForPixel(e.clientX-p.canvas.getBoundingClientRect().left);
+      if(i>=0&&i<slots.length)cursor(i);
+    };
+    p.canvas.onpointerleave=()=>cursor(null);
+    $('plots').append(node);
+    panels.push(p);
+  }
+  for(const table of Object.keys(meta.tables)){
+    const supported=new Set(panels.flatMap(p=>p.groups.filter(g=>g.table===table).flatMap(g=>g.keys)));
+    if(meta.tables[table].keys.some(k=>!supported.has(k)))throw Error('Unexpected measurement in '+table);
+    $('table').add(new Option(table,table));
+  }
+  $('program').textContent='CR1000X · '+meta.program+' · Program signature '+meta.signature;
+}
+function cursor(i){
+  if(i===selectedAt)return;
+  selectedAt=i;
+  for(const p of panels){
+    if(!p.chart)continue;
+    p.chart.draw();
+    updateLegend(p);
+  }
+}
+function updateLegend(p){
+  const i=selectedAt??p.last;
+  p.buttons.forEach((b,k)=>{
+    const val=p.datasets[k].data[i];
+    b.textContent=p.g.names[k]+' '+fmt(val);
+    b.title=p.g.keys[k]+(b.disabled?' · No valid measurements':' · Show or hide');
+  });
+  p.node.querySelector('.bottom span').textContent=(i<0?'No records':label(slots[i]))+'  ·  '+p.g.unit+
+    (selectedAt===null?'  ·  '+rows[p.g.table].length+' of '+slots.length+' rows':'');
+}
+const guide={id:'cursor',afterDatasetsDraw(chart){
+  if(selectedAt==null)return;
+  const {ctx,scales,chartArea}=chart;
+  const x=scales.x.getPixelForValue(selectedAt);
+  ctx.save();ctx.strokeStyle='#b4cbd4';ctx.setLineDash([3,3]);ctx.beginPath();
+  ctx.moveTo(x,chartArea.top);ctx.lineTo(x,chartArea.bottom);ctx.stroke();ctx.restore();
+}};
+function plot(p){
+  p.chart?.destroy(); p.chart=null;
+  const g=p.g=p.groups[p.select.selectedIndex], section=p.node;
+  const points=rows[g.table], map=new Map(points.map(r=>[asTime(r[0]),r]));
+  p.last=points.length?slots.indexOf(asTime(points.at(-1)[0])):-1;
+  p.canvas.setAttribute('aria-label',p.name+' · '+g.title+' ('+g.unit+')');
+  const legend=section.querySelector('.legend');legend.replaceChildren();
+  const empty=section.querySelector('.empty');
+  p.datasets=g.cols.map((col,k)=>{
+    const data=slots.map(t=>map.get(t)?.[col]??null);
+    const color=colors[k%colors.length];
+    const exists=data.some(v=>v!=null);
+    return {label:g.names[k],data,exists,borderColor:color,backgroundColor:color,
+      borderWidth:g.bar?0:1.65,hidden:p.hidden.has(k),spanGaps:false,tension:0,pointRadius:c=>{
+        const i=c.dataIndex;
+        return data[i]!=null&&data[i-1]==null&&data[i+1]==null?2:0
+      },pointHoverRadius:0};
+  });
+  p.buttons=p.datasets.map((d,k)=>{
+    const b=el('button');
+    b.style.setProperty('--color',d.borderColor);
+    b.disabled=!d.exists;
+    b.setAttribute('aria-pressed',String(!d.hidden&&d.exists));
+    b.onclick=()=>{
+      if(p.hidden.has(k))p.hidden.delete(k);else p.hidden.add(k);
+      p.chart.setDatasetVisibility(k,!p.hidden.has(k));
+      p.chart.update('none');b.setAttribute('aria-pressed',String(!p.hidden.has(k)));
+      showEmpty();
+    };
+    legend.append(b);return b;
+  });
+  function showEmpty(){
+    empty.hidden=p.datasets.some((d,i)=>d.exists&&!p.hidden.has(i));
+    empty.textContent=!points.length?'No rows in this period.':p.datasets.some(d=>d.exists)?'Select a channel below to show it.':'The logger stored rows but no valid values for this measurement.';
+  }
+  updateLegend(p);showEmpty();
+  section.querySelector('.download').disabled=!points.length;
+  if(p.datasets.every(d=>!d.exists))return;
+  const short=slots.length<=144;
+  p.chart=new Chart(p.canvas,{
+    type:g.bar?'bar':'line',data:{labels:slots,datasets:p.datasets},plugins:[guide],
+    options:{animation:false,responsive:true,maintainAspectRatio:false,events:[],
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#a6bbc0',autoSkipPadding:18,maxRotation:0,maxTicksLimit:7,
+          callback:function(i){const t=slots[i];return short?(slots.length<=48?time(t):day(t)+' '+time(t)):day(t)}}},
+        y:{beginAtZero:g.bar,afterFit:s=>{s.width=57},grid:{color:'#29434a'},ticks:{color:'#a6bbc0',maxTicksLimit:6}}
+      }
+    }
+  });
+}
+function download(table,cols){
+  const m=meta.tables[table];
+  const indices=[0,1,...(cols??m.keys.map((k,i)=>i+2))];
+  const body=[['TIMESTAMP','RECORD',...m.keys],...rows[table]].map(row=>indices.map(i=>row[i]??'').join(',')).join('\r\n');
+  const link=el('a');
+  link.href=URL.createObjectURL(new Blob([body+'\r\n'],{type:'text/csv'}));
+  link.download='Rancho_'+table+(cols?'_'+m.keys[cols[0]-2]:'')+'_'+iso(from)+'_'+iso(through)+'.csv';
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+}
+function showFields(){
+  const table=$('table').value;
+  if(!rows[table])return;
+  const m=meta.tables[table], data=rows[table], q=$('find').value.trim().toLowerCase();
+  const body=$('values');body.replaceChildren();
+  m.keys.forEach((k,j)=>{
+    if(!k.toLowerCase().includes(q))return;
+    const valid=data.filter(r=>r[j+2]!=null), tr=el('tr');
+    for(const v of [k,unit(m.units[j]),fmt(data.at(-1)?.[j+2]),valid.at(-1)?.[0]??'—',valid.length+' / '+data.length])tr.append(el('td',v));
+    body.append(tr);
+  });
+}
+function coverage(){
+  $('coverage').replaceChildren();
+  for(const [name,table] of Object.entries(meta.tables)){
+    const data=rows[name],n=table.keys.filter((k,j)=>data.some(r=>r[j+2]!=null)).length;
+    const tr=el('tr');
+    [name,data.at(-1)?.[0]??'—',data.length,slots.length-data.length,n+' / '+table.keys.length].forEach((v,i)=>
+      tr.append(el('td',v,(i===3&&v>0)||(i===4&&n<table.keys.length)?'warning':'')));
+    const td=el('td'),b=el('button','CSV ↓','download');
+    b.disabled=!data.length;b.onclick=()=>download(name);td.append(b);tr.append(td);$('coverage').append(tr);
+  }
+  showFields();
+}
+function metrics(){
+  const m=meta.tables.TableRV, data=rows.TableRV;
+  const col=k=>m.keys.indexOf(k)+2;
+  const series=k=>data.map(r=>r[col(k)]).filter(v=>v!=null);
+  const last=k=>data.at(-1)?.[col(k)];
+  const rain=series('Rain_mm'),bat=series('BattV_Avg');
+  const cards=$('metrics');cards.replaceChildren();
+  const partial=rain.length!==slots.length;
+  const items=[
+    ['Air temp · last',last('AirTemp_C_Avg'),'°C',1],['Wind · last',last('WS_ms_Avg'),'m/s',1],
+    ['Battery · last',last('BattV_Avg'),'V',2],['Rain · '+(partial?'partial':'window'),rain.length?rain.reduce((a,b)=>a+b,0):null,'mm',1],
+    ['Battery · min',bat.length?bat.reduce((a,b)=>Math.min(a,b)):null,'V',2]
+  ];
+  items.forEach(([name,val,u,places])=>{
+    const box=el('div'),v=el('strong',val==null?'—':val.toFixed(places));
+    v.append(el('span',' '+u));box.append(el('small',name),v);cards.append(box);
+  });
+  const warnings=[];
+  if(!Object.values(rows).some(rs=>rs.length))warnings.push('No rows in this period.');
+  else{
+    if(partial)warnings.push('Rainfall includes '+rain.length+' of '+slots.length+' intervals.');
+    const solar=series('SlrW_Max');
+    if(solar.length>=24&&solar.every(v=>v===0))warnings.push('Solar radiation is zero throughout the available record in this window.');
+    const missing=(table,keys)=>keys.filter(key=>rows[table].length&&rows[table].every(r=>r[meta.tables[table].keys.indexOf(key)+2]==null));
+    const soil=missing(ids.soil,meta.tables[ids.soil].keys.filter(k=>k.startsWith('VWC_'))).map(k=>k.split('_')[1]);
+    const sap=missing(ids.sap,meta.tables[ids.sap].keys.filter(k=>k.startsWith('TotalSapFlow_'))).map(k=>k.at(-1).toUpperCase());
+    const gro=rows[ids.gro].length&&rows[ids.gro].every(r=>r.slice(2).every(v=>v==null));
+    const gaps=[soil.length?'soil water '+soil.join(', '):'',sap.length?'sap flow '+sap.join(', '):'',gro?'all GroPoint channels':''].filter(Boolean);
+    if(gaps.length)warnings.push('No valid readings for '+gaps.join(' · ')+'.');
+  }
+  $('issue').textContent=warnings.join('  ');$('issue').hidden=!warnings.length;
+}
+function freshness(){
+  const received=Math.max(...Object.values(meta.tables).map(t=>Date.parse(t.latestReceived)));
+  const age=Math.floor((Date.now()-received)/60000);
+  const late=age>90;
+  $('feed-status').classList.toggle('late',late);
+  $('feed-status').textContent=(late?'Delayed · ':'')+'Latest row · '+label(latest);
+  $('receipt').textContent='Campbell CR1000X · Received '+(age<1?'just now':age<60?age+' min ago':age<1440?Math.floor(age/60)+' h ago':Math.floor(age/1440)+' days ago');
+}
+async function get(file){
+  const response=await fetch('data/'+file,{cache:'no-cache'});
+  if(!response.ok)throw Error('Data request failed ('+response.status+')');
+  return response.json();
+}
+async function load(refresh=false){
+  const id=++loadId;
+  try{
+    if(!meta||refresh){
+      const next=await get('manifest.json');
+      if(id!==loadId)return;
+      const initial=!meta;
+      meta=next;
+      if(initial)setup();
+      latest=Math.max(...Object.values(meta.tables).map(t=>asTime(t.last)));
+      first=Math.min(...Object.values(meta.tables).map(t=>asTime(t.first)));
+      for(const input of [$('start'),$('end')]){
+        input.min=iso(first);input.max=iso(latest);
+      }
+      if(initial){$('start').value=iso(Math.max(first,latest-6*DAY));$('end').value=iso(latest)}
+      freshness();
+    }
+    let a,b;
+    if(selection==='custom'){
+      a=Date.parse($('start').value+'T00:00:00Z');
+      b=Date.parse($('end').value+'T00:00:00Z')+DAY-STEP;
+      if(!Number.isFinite(a+b)||b<a)throw Error('Choose a valid start and end date.');
+      a=Math.max(first,a);b=Math.min(latest,b);
+    }else{
+      b=latest;
+      a=selection==='all'?first:Math.max(first,b-Number(selection)*DAY+STEP);
+    }
+    const months=Object.keys(meta.months).filter(m=>m>=iso(a).slice(0,7)&&m<=iso(b).slice(0,7));
+    const files=await Promise.all(months.map(async m=>{
+      const key=m+'.json?v='+meta.months[m];
+      if(!cache.has(key)){
+        const file=await get(key);
+        for(const k of cache.keys())if(k.startsWith(m))cache.delete(k);
+        cache.set(key,file);
+      }
+      return cache.get(key);
+    }));
+    if(id!==loadId)return;
+    const nextRows={};
+    for(const name of Object.keys(meta.tables)){
+      nextRows[name]=files.flatMap(file=>file[name]??[]).filter(r=>asTime(r[0])>=a&&asTime(r[0])<=b);
+      if(b===latest&&asTime(meta.tables[name].last)>=a&&nextRows[name].at(-1)?.[0]!==meta.tables[name].last)
+        throw Error('Station files are updating. Refresh shortly.');
+    }
+    from=a;through=b;rows=nextRows;selectedAt=null;
+    slots=Array.from({length:1+(b-a)/STEP},(_,i)=>a+i*STEP);
+    $('range').textContent=label(a)+' – '+label(b)+'  ·  logger time';
+    $('error').hidden=true;
+    metrics();coverage();panels.forEach(plot);
+  }catch(e){
+    if(id===loadId){
+      $('error').hidden=false;
+      $('error').textContent=e.message+(slots.length?' Showing the last loaded period.':'');
+      if(!slots.length)$('feed-status').textContent='Observations unavailable';
+      console.error(e);
+    }
+  }
+}
+function choose(v){
+  selection=v;
+  for(const b of $('period').children)b.setAttribute('aria-pressed',String(b.dataset.days===v));
+  $('dates').hidden=v!=='custom';
+  load();
+}
+$('period').onclick=e=>{if(meta&&e.target.dataset.days)choose(e.target.dataset.days)};
+$('dates').onsubmit=e=>{e.preventDefault();choose('custom')};
+$('table').onchange=showFields;$('find').oninput=showFields;
+load(true);
+setInterval(()=>{if(!document.hidden)load(true)},600000);
+setInterval(()=>{if(meta)freshness()},60000);

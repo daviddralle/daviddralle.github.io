@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rancho Venada · Station data</title>
+  <meta name="theme-color" content="#11262d">
+  <meta name="description" content="Half-hourly soil, sap flow, stem water, weather and battery observations from the Campbell station at Rancho Venada.">
+  <link rel="icon" href="../rancho-logo.svg">
+  <link rel="stylesheet" href="../rancho.css?v=2141db7f2eeb">
+  <link rel="stylesheet" href="dashboard.css?v=1">
+  <script defer src="../../sfpuc/dashboard/vendor/chart.umd.min.js"></script>
+  <script defer src="dashboard.js?v=1"></script>
+</head>
+<body>
+<nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="../">Weather</a><a href="./" aria-current="page">Data</a><a href="../atlas/">Field Atlas</a></div></nav>
+<main>
+  <header>
+    <div class="identity"><img src="../rancho-logo.svg" width="52" height="44" alt=""><h1>Rancho Venada <span>Station data</span></h1></div>
+    <div class="fresh"><b id="feed-status" role="status">Loading station data…</b><span id="receipt"></span></div>
+  </header>
+  <p role="alert" id="error" hidden></p>
+  <noscript>Enable JavaScript to explore the observations.</noscript>
+  <section class="metrics" id="metrics" aria-label="Latest readings"></section>
+  <section class="tools" aria-label="Period for all charts">
+    <div id="period" role="group" aria-label="Time window">
+      <button data-days="1">24 h</button><button data-days="3">72 h</button><button data-days="7" aria-pressed="true">7 days</button><button data-days="30">30 days</button><button data-days="all">All</button><button data-days="custom">Dates</button>
+    </div>
+    <form id="dates" hidden>
+      <label>From <input type="date" required id="start"></label>
+      <label>Through <input type="date" required id="end"></label>
+      <button type="submit">Apply</button>
+    </form>
+    <span id="range"></span>
+    <a href="#records">Data &amp; downloads ↓</a>
+  </section>
+  <p id="issue" hidden></p>
+  <div id="plots"></div>
+  <template id="panel">
+    <section class="panel">
+      <div class="heading"><h2></h2><select></select></div>
+      <div class="plot"><canvas role="img"></canvas><p class="empty" hidden></p></div>
+      <div class="legend"></div>
+      <div class="bottom"><span></span><button class="download">CSV ↓</button></div>
+    </section>
+  </template>
+  <section id="records">
+    <div class="heading"><h2>Data &amp; downloads</h2><span>Selected period · logger time</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Logger table</th><th>Last record</th><th>Rows</th><th>Missing intervals</th><th>Fields with values</th><th>Download</th></tr></thead>
+      <tbody id="coverage"></tbody>
+    </table></div>
+    <details id="inspect"><summary>All variables and latest values</summary>
+      <div class="fields"><label>Table <select id="table"></select></label><label>Find <input id="find" type="search" placeholder="Field name"></label></div>
+      <div class="scroll"><table><thead><tr><th>Field</th><th>Unit</th><th>Latest row</th><th>Last valid time</th><th>Valid rows</th></tr></thead><tbody id="values"></tbody></table></div>
+    </details>
+    <details><summary>Station, timing and data quality</summary>
+      <p>The Campbell CR1000X at Mountain House stores half-hourly records. The Raspberry Pi checks for new data twice an hour. This page checks for published changes every ten minutes. Times follow the logger clock without a time zone adjustment. The charts use elapsed time and leave missing intervals blank.</p>
+      <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. No interpolation or calibration adjustments are applied.</p>
+      <p>Sensor numbers and letters follow logger channels. GroPoint channels are grouped by address and segment. Tree identities and exact probe depths are unverified. Stem temperature and diagnostic tables are declared but unused in this program.</p>
+      <p>The <a href="../">weather dashboard</a> uses a separate Ambient Weather station for its recent observations. This page shows only Campbell measurements. Review the solar radiation record before using it.</p>
+      <p id="program"></p>
+    </details>
+  </section>
+  <footer>Rancho Venada · Preliminary observations <a href="data/manifest.json">Field names and units · JSON</a></footer>
+</main>
+</body>
+</html>
