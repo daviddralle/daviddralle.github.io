@@ -27,7 +27,7 @@ function group(title,table,keys,names,bar=false){
 }
 // CS650 addresses and installation depths (August 2021). The south probes
 // occupy different locations and must never be included in this profile.
-const northNest=[{id:1,cm:20},{id:2,cm:40},{id:5,cm:60}];
+const northNest=RanchoStorage.nest;
 const profiles=[];
 function setupProfiles(){
   // Use the same moisture and temperature palettes as Sheep Camp.
@@ -155,8 +155,79 @@ function plotProfile(p,map){
   });
 }
 
+const storage={};
+const formatMm=v=>Number.isFinite(v)?v.toFixed(1)+' mm':'—';
+function setupStorage(){
+  const node=$('panel').content.firstElementChild.cloneNode(true);
+  node.id='storage';
+  const value=el('strong'),reference=el('span'),change=el('span');
+  node.querySelector('.heading').replaceChildren(el('h3','Storage · 20–60 cm'),value);
+  const legend=node.querySelector('.legend');
+  legend.className='readings';
+  legend.replaceChildren(reference,change);
+  const canvas=node.querySelector('canvas');
+  canvas.setAttribute('aria-label','North slope water storage above the shared minimum VWC, 20–60 cm, in millimeters');
+  Object.assign(storage,{node,value,reference,change,canvas});
+  canvas.onpointerdown=canvas.onpointermove=e=>{
+    if(!storage.chart)return;
+    const x=storage.chart.scales.x,px=e.clientX-canvas.getBoundingClientRect().left;
+    cursor(px<x.left||px>x.right?null:x.getValueForPixel(px));
+  };
+  canvas.onpointerleave=e=>{if(e.pointerType!=='touch')cursor(null)};
+  canvas.onpointercancel=()=>cursor(null);
+  node.querySelector('.download').onclick=()=>{
+    const header=['TIMESTAMP','RECORD','VWC_20cm','VWC_40cm','VWC_60cm','reference_VWC','storage_20_60cm_mm'];
+    const data=rows[ids.soil].map(row=>{
+      const i=(asTime(row[0])-from)/STEP;
+      return [row[0],row[1],...storage.moisture.data[i],storage.ref?.value,storage.values[i]];
+    });
+    saveCsv([header,...data],'North_nest_storage');
+  };
+  $('profiles').append(node);
+}
+function updateStorage(){
+  const i=selectedAt??storage.moisture.last;
+  storage.value.textContent=formatMm(storage.values[i]);
+  storage.node.querySelector('.bottom span').textContent=i<0?'No records':label(slots[i]);
+}
+function plotStorage(moisture){
+  const s=storage;
+  s.chart?.destroy();s.chart=null;
+  s.moisture=moisture;
+  s.ref=RanchoStorage.reference(meta.tables[ids.soil].minVWC);
+  s.values=moisture.data.map(v=>RanchoStorage.mm(v,s.ref?.value));
+  const first=s.values[0],last=s.values.at(-1);
+  const delta=first==null||last==null?null:Math.round((last-first)*1e6)/1e6;
+  s.change.textContent='Window change '+(delta>0?'+':'')+formatMm(delta);
+  s.reference.textContent='Min VWC '+(s.ref?s.ref.value.toFixed(3):'—');
+  const note=s.ref?'The shared minimum is '+s.ref.value.toFixed(3)+' m³/m³, first recorded at '+s.ref.cm+' cm on '+s.ref.stamp+' (logger time).':'The reference VWC is unavailable.';
+  s.reference.title=note;
+  $('storage-ref').textContent=note;
+  const empty=s.node.querySelector('.empty');
+  empty.hidden=s.values.some(Number.isFinite);
+  empty.textContent=s.ref?'No complete north-slope profiles in this period.':'Waiting for the reference VWC.';
+  s.node.querySelector('.download').disabled=!s.ref||!rows[ids.soil].length;
+  updateStorage();
+  if(!empty.hidden)return;
+  const color='#a7e5bd';
+  s.chart=new Chart(s.canvas,{
+    type:'line',data:{labels:slots,datasets:[{data:s.values,borderWidth:2,borderColor:color,
+      backgroundColor:color,spanGaps:false,tension:0,pointRadius:ctx=>{
+        const i=ctx.dataIndex;
+        return s.values[i-1]==null&&s.values[i+1]==null?2:0;
+      }}]},plugins:[guide],
+    options:{animation:false,responsive:true,maintainAspectRatio:false,events:[],
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{x:timeAxis(),y:{afterFit:axis=>{axis.width=57},grid:{color:'#29434a'},
+        title:{display:true,text:'Storage (mm)',color:'#a6bbc0',padding:0},
+        ticks:{color:'#a6bbc0',maxTicksLimit:5}}}
+    }
+  });
+}
+
 function setup(){
   setupProfiles();
+  setupStorage();
   document.addEventListener('pointerdown',e=>{
     if(e.pointerType==='touch'&&!e.target.closest('#profiles canvas'))cursor(null);
   });
@@ -212,6 +283,8 @@ function setup(){
 function cursor(i,depth=null){
   if(i===selectedAt&&depth===selectedDepth)return;
   selectedAt=i;selectedDepth=depth;
+  storage.chart?.draw();
+  updateStorage();
   for(const p of profiles){
     p.chart?.draw();
     updateProfile(p);
@@ -302,10 +375,14 @@ function plot(p){
 function download(table,cols){
   const m=meta.tables[table];
   const indices=[0,1,...(cols??m.keys.map((k,i)=>i+2))];
-  const body=[['TIMESTAMP','RECORD',...m.keys],...rows[table]].map(row=>indices.map(i=>row[i]??'').join(',')).join('\r\n');
+  const data=[['TIMESTAMP','RECORD',...m.keys],...rows[table]].map(row=>indices.map(i=>row[i]));
+  saveCsv(data,table+(cols?'_'+m.keys[cols[0]-2]:''));
+}
+function saveCsv(data,name){
+  const body=data.map(row=>row.join(',')).join('\r\n');
   const link=el('a');
   link.href=URL.createObjectURL(new Blob([body+'\r\n'],{type:'text/csv'}));
-  link.download='Rancho_'+table+(cols?'_'+m.keys[cols[0]-2]:'')+'_'+iso(from)+'_'+iso(through)+'.csv';
+  link.download='Rancho_'+name+'_'+iso(from)+'_'+iso(through)+'.csv';
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
 }
 function showFields(){
@@ -428,6 +505,7 @@ async function load(refresh=false){
     metrics();coverage();panels.forEach(plot);
     const soilRows=new Map(rows[ids.soil].map(r=>[asTime(r[0]),r]));
     profiles.forEach(p=>plotProfile(p,soilRows));
+    plotStorage(profiles[0]);
   }catch(e){
     if(id===loadId){
       $('error').hidden=false;

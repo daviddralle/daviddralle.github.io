@@ -117,3 +117,19 @@ details p {max-width:100ch;margin-bottom:10px;line-height:1.6}
 @media(max-width:380px) {
   #profiles .bottom {font-size:11px}
 }
+
+#storage strong {color:#a7e5bd;font-size:16px;font-weight:500}
+#storage .readings {justify-content:space-between;gap:4px}
+#storage .readings span:first-child {cursor:help}
+#storage .download {min-height:0;padding-block:0}
+@media(min-width:1100px) {
+  #profiles {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .color-key i {width:5vw}
+}
+@media(min-width:800px) and (max-width:1099px) {
+  #storage {grid-column:1/-1}
+}
+@media(max-width:799px) {
+  #storage {order:1}
+  #profiles .panel:nth-child(2) {order:2}
+}
