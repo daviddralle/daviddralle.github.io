@@ -8,9 +8,9 @@
   <meta name="description" content="Half-hourly soil, sap flow, stem water, weather and battery observations from the Campbell station at Rancho Venada.">
   <link rel="icon" href="../rancho-logo.svg">
   <link rel="stylesheet" href="../rancho.css?v=2141db7f2eeb">
-  <link rel="stylesheet" href="dashboard.css?v=1">
+  <link rel="stylesheet" href="dashboard.css?v=2">
   <script defer src="../../sfpuc/dashboard/vendor/chart.umd.min.js"></script>
-  <script defer src="dashboard.js?v=1"></script>
+  <script defer src="dashboard.js?v=2"></script>
 </head>
 <body>
 <nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="../">Weather</a><a href="./" aria-current="page">Data</a><a href="../atlas/">Field Atlas</a></div></nav>
@@ -35,6 +35,13 @@
     <a href="#records">Data &amp; downloads ↓</a>
   </section>
   <p id="issue" hidden></p>
+  <section aria-labelledby="nest-title">
+    <div class="nest-heading">
+      <h2 id="nest-title">North slope · CS650 nest</h2>
+      <span>Measured at 20, 40 and 60 cm · Color interpolated between probes</span>
+    </div>
+    <div id="profiles"></div>
+  </section>
   <div id="plots"></div>
   <template id="panel">
     <section class="panel">
@@ -56,8 +63,10 @@
     </details>
     <details><summary>Station, timing and data quality</summary>
       <p>The Campbell CR1000X at Mountain House stores half-hourly records. The Raspberry Pi checks for new data twice an hour. This page checks for published changes every ten minutes. Times follow the logger clock without a time zone adjustment. The charts use elapsed time and leave missing intervals blank.</p>
-      <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. No interpolation or calibration adjustments are applied.</p>
-      <p>Sensor numbers and letters follow logger channels. GroPoint channels are grouped by address and segment. Tree identities and exact probe depths are unverified. Stem temperature and diagnostic tables are declared but unused in this program.</p>
+      <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. The line plots and CSV files show logger values without interpolation or calibration adjustments.</p>
+      <p>The August 2021 installation notes place CS650 probes 1, 2 and 5 under the north-slope trees at 20, 40 and 60 cm. The probes run roughly parallel to the slope. Probe 3 is in the south hollow at 17 cm and probe 4 is on the south slope at 20 cm. Both are excluded from the north profile.</p>
+      <p>Each colored column represents one half-hour record. The profile varies linearly between neighboring measurements at that time. Blank bands indicate missing readings. Colors span the selected period’s range, rounded outward. The numbers below the profiles are measured values.</p>
+      <p>GroPoint channels are grouped by address and segment. Tree identities and GroPoint installation depths are unverified. Stem temperature and diagnostic tables are declared but unused in this program.</p>
       <p>The <a href="../">weather dashboard</a> uses a separate Ambient Weather station for its recent observations. This page shows only Campbell measurements. Review the solar radiation record before using it.</p>
       <p id="program"></p>
     </details>

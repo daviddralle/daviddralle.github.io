@@ -4,7 +4,7 @@ const STEP=1800000, DAY=48*STEP;
 const colors=['#77dace','#f3bf76','#bdabff','#8dc6ff','#d0e785','#f39297','#c6cace','#ef9cde','#8ad1a2'];
 const ids={weather:'TableRV',soil:'SoilMoisture',gro:'GropointTable',sap:'Sap_Flow_Data',stem:'Stem_Water_Data'};
 const panels=[], cache=new Map();
-let meta, selection='7', from, through, latest, first, loadId=0, slots=[], rows={}, selectedAt=null;
+let meta, selection='7', from, through, latest, first, loadId=0, slots=[], rows={}, selectedAt=null, selectedDepth=null;
 const asTime=s=>Date.parse(s.replace(' ','T')+'Z');
 const iso=t=>new Date(t).toISOString().slice(0,10);
 const time=t=>new Date(t).toISOString().slice(11,16);
@@ -25,12 +25,147 @@ function group(title,table,keys,names,bar=false){
   if(cols.some(j=>j<2))throw Error('Missing column for '+title);
   return {title,table,keys,cols,names,bar,unit:unit(m.units[cols[0]-2])};
 }
+// CS650 addresses and installation depths (August 2021). The south probes
+// occupy different locations and must never be included in this profile.
+const northNest=[{id:1,cm:20},{id:2,cm:40},{id:5,cm:60}];
+const profiles=[];
+function setupProfiles(){
+  // Use the same moisture and temperature palettes as Sheep Camp.
+  for(const [field,title,palette,step] of [
+    ['VWC','Soil moisture',['#ffffd9','#c7e9b4','#41b6c4','#225ea8','#081d58'],0.01],
+    ['SoilT','Soil temperature',['#2b59a3','#82b6c9','#f2f0e6','#e5aa65','#b4482c'],1]
+  ]){
+    const g=group(title,ids.soil,northNest.map(s=>field+'_'+s.id+'_Avg'),northNest.map(s=>s.cm+' cm'));
+    const node=$('panel').content.firstElementChild.cloneNode(true);
+    const key=el('div',undefined,'color-key'),ramp=el('i');
+    ramp.style.background='linear-gradient(to right,'+palette.join(',')+')';
+    const low=el('span'),high=el('span');
+    key.append(low,ramp,high,el('span',g.unit));
+    node.querySelector('.heading').replaceChildren(el('h3',title),key);
+    const legend=node.querySelector('.legend');
+    legend.className='readings';
+    const readings=g.names.map((name,j)=>{
+      const item=el('span',name),v=el('b');
+      item.title='CS650 #'+northNest[j].id+' · '+g.keys[j];
+      item.append(v);legend.append(item);return v;
+    });
+    const canvas=node.querySelector('canvas'),sample=el('output',undefined,'sample');
+    canvas.setAttribute('aria-label','North slope '+title.toLowerCase()+' by time and depth, 20 to 60 cm ('+g.unit+')');
+    node.querySelector('.bottom').replaceChildren(el('span'),sample);
+    const p={g,node,canvas,low,high,step,palette,readings,sample,depths:northNest.map(s=>s.cm)};
+    canvas.onpointerdown=canvas.onpointermove=e=>{
+      if(!p.chart)return;
+      const {x,y}=p.chart.scales,rect=canvas.getBoundingClientRect();
+      const px=e.clientX-rect.left,py=e.clientY-rect.top;
+      if(px<x.left||px>x.right||py<y.top||py>y.bottom)return cursor(null);
+      cursor(x.getValueForPixel(px),Math.round(y.getValueForPixel(py)));
+    };
+    canvas.onpointerleave=e=>{if(e.pointerType!=='touch')cursor(null)};
+    canvas.onpointercancel=()=>cursor(null);
+    $('profiles').append(node);
+    profiles.push(p);
+  }
+}
+
+// Only interpolate between adjacent probes in the same logger record.
+function atDepth(depths,values,z){
+  if(!values||z<depths[0]||z>depths.at(-1))return null;
+  const j=depths.findIndex(d=>d>=z);
+  if(z===depths[j])return values[j];
+  const a=values[j-1],b=values[j];
+  if(!Number.isFinite(a)||!Number.isFinite(b))return null;
+  return a+(b-a)*(z-depths[j-1])/(depths[j]-depths[j-1]);
+}
+function profileRaster(p,w,h){
+  const raster=el('canvas');
+  raster.width=w;raster.height=h;
+  const ctx=raster.getContext('2d'),img=ctx.createImageData(w,h);
+  const rgb=p.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
+  const depths=p.depths;
+  // One column per displayed pixel, snapped to the nearest half-hour.
+  for(let x=0;x<w;x++){
+    const values=p.data[Math.round(x/(w-1)*(slots.length-1))];
+    if(!values)continue;
+    for(let y=0;y<h;y++){
+      const z=depths[0]+(depths.at(-1)-depths[0])*y/(h-1);
+      const v=atDepth(depths,values,z);
+      if(v==null)continue;
+      const pos=Math.max(0,Math.min(1,(v-p.min)/(p.max-p.min)))*(rgb.length-1);
+      const i=Math.min(rgb.length-2,Math.floor(pos)),j=(y*w+x)*4;
+      for(let k=0;k<3;k++)img.data[j+k]=rgb[i][k]+(rgb[i+1][k]-rgb[i][k])*(pos-i);
+      img.data[j+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  return raster;
+}
+function updateProfile(p){
+  const i=selectedAt??p.last;
+  const places=p.step===1?2:3;
+  p.readings.forEach((el,j)=>{el.textContent=p.data[i]?.[j]?.toFixed(places)??'—'});
+  p.node.querySelector('.bottom span').textContent=i<0?'No records':label(slots[i]);
+  const z=selectedDepth;
+  if(z==null){
+    p.sample.textContent=p.data[i]?'':'No reading';
+    return;
+  }
+  const v=atDepth(p.depths,p.data[i],z);
+  const kind=p.depths.includes(z)?'Measured':'Estimated';
+  p.sample.textContent=z+' cm · '+(v==null?'—':kind+' '+v.toFixed(places)+' '+p.g.unit);
+}
+function plotProfile(p,map){
+  p.chart?.destroy();p.chart=null;
+  p.data=slots.map(t=>{
+    const row=map.get(t);
+    return row&&p.g.cols.map(col=>row[col]);
+  });
+  p.last=p.data.findLastIndex(Boolean);
+  let lo=Infinity,hi=-Infinity;
+  for(const values of p.data){
+    if(!values)continue;
+    for(const v of values)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  }
+  const empty=p.node.querySelector('.empty');
+  empty.hidden=p.data.some(v=>v?.some((a,j)=>Number.isFinite(a)&&Number.isFinite(v[j+1])));
+  empty.textContent=p.last<0?'No records in this period.':'No adjacent probes with data in this period.';
+  p.low.parentElement.hidden=!empty.hidden;
+  updateProfile(p);
+  if(!empty.hidden)return;
+  const step=p.step,places=step===1?0:2;
+  p.min=Math.floor(lo/step+1e-9)*step;
+  p.max=Math.max(p.min+step,Math.ceil(hi/step-1e-9)*step);
+  p.low.textContent=p.min.toFixed(places);p.high.textContent=p.max.toFixed(places);
+  let raster;
+  const heat={id:'profile',beforeDatasetsDraw({ctx,chartArea:a,currentDevicePixelRatio:dpr}){
+    const w=Math.max(2,Math.round(a.width*dpr)),h=Math.max(2,Math.round(a.height*dpr));
+    if(raster?.width!==w||raster.height!==h)raster=profileRaster(p,w,h);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(raster,a.left,a.top,a.width,a.height);
+    ctx.restore();
+  }};
+  p.chart=new Chart(p.canvas,{
+    type:'line',data:{labels:slots,datasets:[]},plugins:[heat,guide],
+    options:{animation:false,responsive:true,maintainAspectRatio:false,events:[],
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{x:timeAxis(),y:{type:'linear',reverse:true,min:p.depths[0],max:p.depths.at(-1),
+        afterFit:s=>{s.width=57},grid:{display:false},
+        title:{display:true,text:'Depth (cm)',color:'#a6bbc0',padding:0},
+        ticks:{stepSize:10,color:'#a6bbc0'}}}
+    }
+  });
+}
+
 function setup(){
+  setupProfiles();
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'&&!e.target.closest('#profiles canvas'))cursor(null);
+  });
   const soil=[],sap=[],stem=[],weather=[];
   const channels='abcdefgh'.split('');
-  const sensors=[1,2,3,4,5];
+  const sensors=[...northNest.map(s=>s.id),3,4];
+  const probeLabels=[...northNest.map(s=>'N '+s.cm+' cm'),'S hollow 17 cm','S slope 20 cm'];
   for(const [f,title] of Object.entries({VWC:'Water content',SoilT:'Temperature',EC:'Conductivity',P:'P',PA:'PA',VR:'VR'}))
-    soil.push(group(title,ids.soil,sensors.map(i=>f+'_'+i+'_Avg'),sensors.map(String)));
+    soil.push(group(title,ids.soil,sensors.map(i=>f+'_'+i+'_Avg'),probeLabels));
   for(const n of [6,7,8,9])for(const type of ['M','T']){
     const keys=meta.tables[ids.gro].keys.filter(k=>k.startsWith('gro'+type+n+'_'));
     const title='GroPoint '+n+' · '+(type==='M'?'Water content':'Temperature');
@@ -74,9 +209,13 @@ function setup(){
   }
   $('program').textContent='CR1000X · '+meta.program+' · Program signature '+meta.signature;
 }
-function cursor(i){
-  if(i===selectedAt)return;
-  selectedAt=i;
+function cursor(i,depth=null){
+  if(i===selectedAt&&depth===selectedDepth)return;
+  selectedAt=i;selectedDepth=depth;
+  for(const p of profiles){
+    p.chart?.draw();
+    updateProfile(p);
+  }
   for(const p of panels){
     if(!p.chart)continue;
     p.chart.draw();
@@ -98,8 +237,19 @@ const guide={id:'cursor',afterDatasetsDraw(chart){
   const {ctx,scales,chartArea}=chart;
   const x=scales.x.getPixelForValue(selectedAt);
   ctx.save();ctx.strokeStyle='#b4cbd4';ctx.setLineDash([3,3]);ctx.beginPath();
-  ctx.moveTo(x,chartArea.top);ctx.lineTo(x,chartArea.bottom);ctx.stroke();ctx.restore();
+  ctx.moveTo(x,chartArea.top);ctx.lineTo(x,chartArea.bottom);ctx.stroke();
+  if(selectedDepth!=null&&chart.scales.y.options.reverse){
+    const y=scales.y.getPixelForValue(selectedDepth);
+    ctx.strokeStyle='#10282f';ctx.setLineDash([]);ctx.lineWidth=1.5;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
 }};
+function timeAxis(){
+  const short=slots.length<=144;
+  return {grid:{display:false},ticks:{color:'#a6bbc0',autoSkipPadding:18,maxRotation:0,maxTicksLimit:7,
+          callback:function(i){const t=slots[i];return short?(slots.length<=48?time(t):day(t)+' '+time(t)):day(t)}}};
+}
 function plot(p){
   p.chart?.destroy(); p.chart=null;
   const g=p.g=p.groups[p.select.selectedIndex], section=p.node;
@@ -138,14 +288,12 @@ function plot(p){
   updateLegend(p);showEmpty();
   section.querySelector('.download').disabled=!points.length;
   if(p.datasets.every(d=>!d.exists))return;
-  const short=slots.length<=144;
   p.chart=new Chart(p.canvas,{
     type:g.bar?'bar':'line',data:{labels:slots,datasets:p.datasets},plugins:[guide],
     options:{animation:false,responsive:true,maintainAspectRatio:false,events:[],
       plugins:{legend:{display:false},tooltip:{enabled:false}},
       scales:{
-        x:{grid:{display:false},ticks:{color:'#a6bbc0',autoSkipPadding:18,maxRotation:0,maxTicksLimit:7,
-          callback:function(i){const t=slots[i];return short?(slots.length<=48?time(t):day(t)+' '+time(t)):day(t)}}},
+        x:timeAxis(),
         y:{beginAtZero:g.bar,afterFit:s=>{s.width=57},grid:{color:'#29434a'},ticks:{color:'#a6bbc0',maxTicksLimit:6}}
       }
     }
@@ -211,7 +359,7 @@ function metrics(){
     const soil=missing(ids.soil,meta.tables[ids.soil].keys.filter(k=>k.startsWith('VWC_'))).map(k=>k.split('_')[1]);
     const sap=missing(ids.sap,meta.tables[ids.sap].keys.filter(k=>k.startsWith('TotalSapFlow_'))).map(k=>k.at(-1).toUpperCase());
     const gro=rows[ids.gro].length&&rows[ids.gro].every(r=>r.slice(2).every(v=>v==null));
-    const gaps=[soil.length?'soil water '+soil.join(', '):'',sap.length?'sap flow '+sap.join(', '):'',gro?'all GroPoint channels':''].filter(Boolean);
+    const gaps=[soil.length?'CS650 '+soil.join(', '):'',sap.length?'sap flow '+sap.join(', '):'',gro?'all GroPoint channels':''].filter(Boolean);
     if(gaps.length)warnings.push('No valid readings for '+gaps.join(' · ')+'.');
   }
   $('issue').textContent=warnings.join('  ');$('issue').hidden=!warnings.length;
@@ -273,11 +421,13 @@ async function load(refresh=false){
       if(b===latest&&asTime(meta.tables[name].last)>=a&&nextRows[name].at(-1)?.[0]!==meta.tables[name].last)
         throw Error('Station files are updating. Refresh shortly.');
     }
-    from=a;through=b;rows=nextRows;selectedAt=null;
+    from=a;through=b;rows=nextRows;selectedAt=null;selectedDepth=null;
     slots=Array.from({length:1+(b-a)/STEP},(_,i)=>a+i*STEP);
     $('range').textContent=label(a)+' – '+label(b)+'  ·  logger time';
     $('error').hidden=true;
     metrics();coverage();panels.forEach(plot);
+    const soilRows=new Map(rows[ids.soil].map(r=>[asTime(r[0]),r]));
+    profiles.forEach(p=>plotProfile(p,soilRows));
   }catch(e){
     if(id===loadId){
       $('error').hidden=false;
