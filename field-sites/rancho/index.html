@@ -498,7 +498,7 @@
 
     @media (max-width: 680px) {
       .topbar { width: min(100% - 28px, 1180px); }
-      .nav-links a:first-child { display: none; }
+      .nav-links a[href="#sources"] { display: none; }
       .hero { padding-top: 132px; padding-bottom: 116px; }
       .hero-inner, .layout { width: min(100% - 28px, 1180px); }
       .layout { margin-top: -58px; }
@@ -522,6 +522,7 @@
   </style>
   <link rel="stylesheet" href="rancho.css?v=2141db7f2eeb">
   <link rel="stylesheet" href="weather-atlas.css?v=fa077f3e01cf">
+  <link rel="stylesheet" href="forecast.css?v=1">
   <link rel="canonical" href="https://daviddralle.github.io/field-sites/rancho/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Rancho Venada Weather & Climate">
@@ -537,6 +538,7 @@
       <nav class="topbar" aria-label="Rancho Venada navigation">
         <a class="brand" href="atlas/"><img class="brand-logo" src="rancho-logo.svg" width="62" height="52" alt=""><span class="brand-title">Rancho Venada <small>Weather</small></span></a>
         <div class="nav-links">
+          <a href="#forecast">Forecast</a>
           <a href="#sources">Data sources</a>
           <div class="unit-toggle" id="unit-toggle" role="group" aria-label="Measurement units">
             <button class="active" type="button" data-value="us" aria-pressed="true">US</button>
@@ -549,7 +551,7 @@
           <div>
             <p class="eyebrow">Mountain House · California Coast Ranges</p>
             <h1>Weather & climate</h1>
-            <p class="hero-copy">Current Ambient station observations and a quality-controlled daily record using Dendra station data and PRISM precipitation.</p>
+            <p class="hero-copy">Current station observations, a <a href="#forecast">15-day ensemble forecast</a> and daily records from Ambient Weather, Dendra and PRISM.</p>
           </div>
           <aside class="live-panel" aria-live="polite">
             <div class="status-row"><span class="status-dot" id="status-dot"></span><span id="status-text">Loading station feed</span></div>
@@ -627,6 +629,60 @@
         <div class="chart-wrap">
           <canvas id="recent-chart" role="img" aria-label="Recent weather observations"></canvas>
           <div class="chart-empty" id="recent-empty">No recent observations are available for this metric.</div>
+        </div>
+      </section>
+
+      <section class="panel" id="forecast" aria-labelledby="forecast-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Mountain House · RVWS</p>
+            <h2 id="forecast-heading">Ensemble forecast</h2>
+            <p id="fc-status" role="status">Loading forecasts…</p>
+          </div>
+          <div class="segmented" id="fc-metric" role="group" aria-label="Forecast variable">
+            <button type="button" data-value="total" aria-pressed="true">Total precip.</button>
+            <button type="button" data-value="mm" aria-pressed="false">12 h precip.</button>
+            <button type="button" data-value="temp" aria-pressed="false">Temperature</button>
+          </div>
+        </div>
+        <div id="fc-content" hidden>
+          <div class="fc-picker">
+            <select id="fc-model" aria-label="Forecast model">
+              <option value="all">All models</option>
+              <option value="members">All ensemble members</option>
+            </select>
+            <select id="fc-days" aria-label="Forecast duration">
+              <option value="3">3 days</option><option value="7">7 days</option>
+              <option value="10">10 days</option><option value="15" selected>15 days</option>
+            </select>
+            <div class="segmented" id="fc-units" role="group" aria-label="Forecast and station units">
+              <button type="button" data-value="us" aria-pressed="true">in</button>
+              <button type="button" data-value="metric" aria-pressed="false">mm</button>
+            </div>
+            <span id="fc-period"></span>
+          </div>
+          <div class="fc-layout">
+            <div class="fc-main">
+              <div class="fc-readout" aria-live="polite">
+                <div><span id="fc-label"></span><strong id="fc-value"></strong></div>
+                <div><span id="fc-time"></span><span id="fc-spread"></span></div>
+              </div>
+              <div id="fc-plot" tabindex="0" role="slider" aria-label="Forecast interval ending" aria-valuemin="1">
+                <svg id="fc-chart" aria-hidden="true"></svg>
+              </div>
+              <div class="fc-key"><span id="fc-wet"></span><span id="fc-cloud"></span></div>
+            </div>
+            <div id="fc-models"></div>
+          </div>
+          <p id="fc-note"></p>
+          <details class="method">
+            <summary>Forecast data and methods</summary>
+            <p>Forecasts use the RVWS point at Mountain House. Each model represents a grid cell. Local terrain and storm tracks can cause substantial differences at the gauge. All times are Pacific.</p>
+            <p>Totals start at zero at the time shown above. Each step covers the preceding 12 hours. Temperature and cloud cover are means over those hours. Precipitation includes the water equivalent of snow. Small negative hourly amounts down to −0.1 mm are set to zero. Lines end at the last complete interval.</p>
+            <p>The thick line combines ensemble systems with equal weight per system in each interval. The cumulative line sums those interval means. The contributing systems change with lead time. Individual model forecasts and NBM are shown for comparison only. Select an ensemble to see its members and mean.</p>
+            <p>Green bars show the fraction of members with at least 0.01 in (0.254 mm) in 12 hours, averaged equally across available ensembles. This is an uncalibrated frequency. The gray area shows mean cloud cover.</p>
+            <p>Data from <a href="https://open-meteo.com/en/docs/ensemble-api">Open-Meteo</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, using ECMWF, NOAA, Environment and Climate Change Canada, DWD and UK Met Office forecasts. <a href="forecast.json" download>Download 12-hour values (mm, °C, %)</a></p>
+          </details>
         </div>
       </section>
 
@@ -1111,5 +1167,6 @@
         $('error-banner').classList.add('visible');
       });
   </script>
+  <script src="forecast.js?v=1"></script>
 </body>
 </html>
