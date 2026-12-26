@@ -472,8 +472,6 @@ function metrics(){
       const keys=meta.tables[ids.probe].keys;
       const missing=keys.filter((k,i)=>data.every(r=>r[i+2]==null));
       if(missing.length)notes.push('No readings for '+missing.join(', ')+'.');
-      const zeros=keys.filter((k,i)=>k.startsWith('groMP_')&&data.length>=2&&data.every(r=>r[i+2]===0));
-      for(const key of zeros)notes.push('Check moisture channel '+key.split('_')[1]+'. It read 0% in all '+data.length+' records in this window.');
     }
     $('p-note').textContent=notes.join(' ');
     $('p-note').hidden=!notes.length;

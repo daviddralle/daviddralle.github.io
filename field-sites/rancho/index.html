@@ -441,6 +441,20 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
     }
+    #wy-key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12px; color: var(--muted); }
+    #wy-key span::before { content: ""; display: inline-block; width: 14px; border-top: 2px solid; margin: 0 5px 3px 0; }
+    #wy-key span:first-child { font-weight: 700; }
+    #wy-key span.median::before { border-top-style: dashed; }
+    #wy-note { color: var(--muted); font-size: 11px; margin: 5px 0 0; }
+    #wy-note:empty { display: none; }
+    #wy-summary { align-self: center; }
+    @container (max-width: 440px) {
+      #wy-key { font-size: 11px; column-gap: 8px; }
+      #wy-key span::before { width: 8px; margin-right: 3px; }
+    }
+    @container (max-width: 365px) {
+      #history-metric button { flex-basis: 45%; }
+    }
   </style>
   <link rel="stylesheet" href="rancho.css?v=2141db7f2eeb">
   <link rel="stylesheet" href="weather-atlas.css?v=4e77488f06d8">
@@ -508,7 +522,7 @@
           </div>
         </section>
 
-        <section class="panel history-panel" aria-labelledby="history-heading">
+        <section id="precipitation" class="panel history-panel" aria-labelledby="history-heading">
           <div class="plot-heading">
             <h2 id="history-heading">Water-year precipitation</h2>
             <div class="segmented" id="history-range" role="group" aria-label="Historical time window">
@@ -519,6 +533,7 @@
           </div>
           <div class="segmented" id="history-metric" role="group" aria-label="Historical variable">
             <button class="active" type="button" data-value="wy_cumulative_in" aria-pressed="true">Cumulative precip.</button>
+            <button type="button" data-value="wy_stack" aria-pressed="false">WY stack</button>
             <button type="button" data-value="precip_in" aria-pressed="false">Daily precip.</button>
             <button type="button" data-value="temp_mean_f" aria-pressed="false">Mean temperature</button>
           </div>
@@ -528,7 +543,11 @@
           </div>
           <div class="rain-summary">
             <div><span>Precipitation since Oct 1</span><strong id="wy-rain">—</strong></div>
-            <p>PRISM fills gaps in the station precipitation record.</p>
+            <p id="wy-source">PRISM fills gaps in the station precipitation record.</p>
+            <div id="wy-summary" hidden>
+              <div id="wy-key"></div>
+              <div id="wy-note"></div>
+            </div>
           </div>
         </section>
       </div>
@@ -883,7 +902,7 @@
         .filter((point) => point.date >= waterYearDate && point.date <= today)
         .reduce((sum, point) => sum + (Number(point.precip_in) || 0), 0);
 
-      $('wy-rain').textContent = formatMeasurement(waterYearRain, 'precipitation', { us: 1, metric: 0 });
+      $('wy-rain').textContent = formatMeasurement(waterYearRain, 'precipitation', historyMetrics.wy_cumulative_in.digits);
       $('rain-24h').textContent = formatMeasurement(rain24, 'precipitation', { us: 2, metric: 1 });
       if (todayDaily?.temp_min_f == null) {
         $('today-range').textContent = '—';
@@ -977,19 +996,141 @@
       });
     }
 
+    // A common leap-year calendar keeps March–September on the same dates every year.
+    function waterYearStack(points, today, range) {
+      const current = Number(today.slice(0, 4)) + (today.slice(5, 7) >= '10' ? 1 : 0);
+      const calendar = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(1999, 9, 1 + i)));
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const labels = calendar.map(d => months[d.getUTCMonth()] + ' ' + d.getUTCDate());
+      const index = new Map(calendar.map((d, i) => [d.toISOString().slice(5, 10), i]));
+      const byYear = new Map();
+      for (const point of points) {
+        const year = point.water_year;
+        if (point.date > today || (range === '5y' && year < current - 4)) continue;
+        if (!byYear.has(year)) byYear.set(year, Array(366).fill(null));
+        byYear.get(year)[index.get(point.date.slice(5))] = point.wy_cumulative_in;
+      }
+      const years = [], omitted = [];
+      for (const [year, values] of byYear) {
+        const leap = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;
+        const last = year === current ? index.get(today.slice(5)) : 365;
+        // A missing daily input invalidates all later totals. Feb 29 is absent by design in common years.
+        const gap = values.findIndex((v, i) => i <= last && v == null && (leap || i !== index.get('02-29')));
+        if (gap >= 0 && year !== current) {
+          omitted.push(year);
+          continue;
+        }
+        if (gap >= 0) values.fill(null, gap);
+        years.unshift({ year, values, gap });
+      }
+      const prior = years.filter(entry => entry.year !== current);
+      // Skip Feb 29 so the median never switches to a leap-only sample.
+      const median = labels.map((_, i) => {
+        if (!prior.length || i === index.get('02-29')) return null;
+        const sorted = prior.map(entry => entry.values[i]).sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      });
+      return { current, labels, years, median, omitted, priorCount: prior.length };
+    }
+
+    function renderWaterYearStack(metric, points) {
+      const today = weatherData.current.timestamp.slice(0, 10);
+      const stack = waterYearStack(points, today, historyState.range);
+      const { current, labels, years, median, omitted, priorCount } = stack;
+      const all = historyState.range === 'all';
+      const palette = ['#c0ec94', '#63dbea', '#efbf73', '#b69ce9', '#ef9188'];
+      const datasets = [];
+      const key = $('wy-key');
+      key.replaceChildren();
+      function series(label, values, color, width, role) {
+        const last = values.findLastIndex(v => v != null);
+        datasets.push({
+          label, role, data: values.map(v => convertMeasurement(v, 'precipitation')),
+          stepped: true, spanGaps: true, tension: 0, fill: false,
+          borderColor: color, backgroundColor: color, borderWidth: width,
+          borderDash: role === 'median' ? [5, 3] : [],
+          pointRadius: role === 'current' ? values.map((_, i) => i === last ? 3.5 : 0) : 0,
+          pointHoverRadius: 4
+        });
+        if (!all || role !== 'prior') {
+          const item = document.createElement('span');
+          item.textContent = label;
+          item.style.color = color;
+          item.className = role;
+          key.append(item);
+        }
+      }
+      for (const { year, values, gap } of years) {
+        if (year === current) {
+          series('WY ' + year + (gap >= 0 ? ' (incomplete)' : ''), values, palette[0], 2.8, 'current');
+          if (all && priorCount) {
+            series('Prior median', median, palette[2], 2, 'median');
+            const last = values.findLastIndex(v => v != null);
+            if (median[last] != null) {
+              key.lastElementChild.textContent += ' · ' + labels[last] + ' · ' +
+                formatMeasurement(median[last], 'precipitation', historyMetrics.wy_cumulative_in.digits);
+            }
+          }
+        } else {
+          const color = all ? 'rgba(131, 205, 224, .26)' : palette[current - year];
+          series('WY ' + year, values, color, all ? 1 : 1.5, 'prior');
+        }
+      }
+      if (all) {
+        const count = document.createElement('span');
+        count.textContent = priorCount + ' prior years';
+        key.append(count);
+      }
+      $('wy-note').textContent = omitted.length ? 'Incomplete years omitted · WY ' + omitted.join(', ') : '';
+      $('history-chart').setAttribute('aria-label', 'Daily cumulative precipitation from October through September (' +
+        metric.unit.trim() + '). ' + Array.from(key.children, node => node.textContent).join(', '));
+      $('history-empty').classList.toggle('visible', !datasets.length);
+      if (!datasets.length) return;
+      const options = chartOptions(metric, []);
+      options.animation = false;
+      options.scales.x.afterBuildTicks = axis => {
+        const step = axis.chart.width < 490 ? 2 : 1;
+        axis.ticks = labels.flatMap((label, i) => label.endsWith(' 1') ? [{ value: i }] : [])
+          .filter((tick, i) => i % step === 0);
+      };
+      Object.assign(options.scales.x.ticks, { autoSkip: false, callback: i => labels[i].slice(0, 3) });
+      // With decades of traces, show the closest historical line at the same date.
+      if (all) {
+        Chart.Interaction.modes.ranchoYears = (chart, event, config, final) => {
+          const hits = Chart.Interaction.modes.index(chart, event, config, final);
+          const prior = hit => chart.data.datasets[hit.datasetIndex].role === 'prior';
+          const distance = hit => Math.abs(hit.element.y - event.y);
+          const nearest = hits.filter(prior).sort((a, b) => distance(a) - distance(b))[0];
+          return hits.filter(hit => !prior(hit) || hit === nearest);
+        };
+        options.interaction.mode = 'ranchoYears';
+      }
+      options.interaction.axis = 'x';
+      options.plugins.tooltip.boxPadding = 4;
+      options.plugins.tooltip.callbacks = {
+        label: item => item.dataset.label + '  ' + item.raw.toFixed(metric.digits) + metric.unit
+      };
+      historyChart = new Chart($('history-chart'), { type: 'line', data: { labels, datasets }, options });
+    }
+
     function renderHistoryChart() {
       if (!weatherData || typeof Chart === 'undefined') return;
-      const metric = displayMetric(historyMetrics[historyState.metric]);
+      const stack = historyState.metric === 'wy_stack';
+      const metric = displayMetric(historyMetrics[stack ? 'wy_cumulative_in' : historyState.metric]);
+      $('wy-summary').hidden = !stack;
+      $('wy-source').hidden = stack;
       const monthly = historyState.range === 'all';
       if (monthly) metric.label = metric.label.replace(/^Daily /, 'Monthly ');
       $('history-heading').textContent = metric.cumulative ? 'Water-year precipitation' : metric.label;
       $('history-chart').setAttribute('aria-label', metric.label);
       $('history-metric').querySelector('[data-value="precip_in"]').textContent = monthly ? 'Monthly precip.' : 'Daily precip.';
-      let points = addWaterYearCumulative(weatherData.daily_history)
-        .filter((point) => point.date >= historyRangeStart() && point[historyState.metric] != null);
+      if (historyChart) historyChart.destroy();
+      const daily = addWaterYearCumulative(weatherData.daily_history);
+      if (stack) return renderWaterYearStack(metric, daily);
+      let points = daily.filter((point) => point.date >= historyRangeStart() && point[historyState.metric] != null);
       if (monthly) points = aggregateMonthly(points, historyState.metric);
       $('history-empty').classList.toggle('visible', points.length === 0);
-      if (historyChart) historyChart.destroy();
       if (!points.length) return;
       const colors = points.map((point) => sourceColors[point.source] || sourceColors.missing);
       historyChart = new Chart($('history-chart'), {
@@ -1020,8 +1161,19 @@
 
     activateGroup('recent-metric', recentState, 'metric', renderRecentChart);
     activateGroup('recent-range', recentState, 'range', renderRecentChart);
-    activateGroup('history-metric', historyState, 'metric', renderHistoryChart);
-    activateGroup('history-range', historyState, 'range', renderHistoryChart);
+    activateGroup('history-metric', historyState, 'metric', () => {
+      if (historyState.metric === 'wy_stack' && historyState.range === 'wy') {
+        $('history-range').querySelector('[data-value="5y"]').click();
+      } else renderHistoryChart();
+    });
+    activateGroup('history-range', historyState, 'range', () => {
+      if (historyState.range === 'wy' && historyState.metric === 'wy_stack') {
+        $('history-metric').querySelector('[data-value="wy_cumulative_in"]').click();
+      } else renderHistoryChart();
+    });
+    if (new URLSearchParams(location.search).get('view') === 'wy-stack') {
+      $('history-metric').querySelector('[data-value="wy_stack"]').click();
+    }
     $('unit-toggle').addEventListener('click', (event) => {
       const button = event.target.closest('button[data-value]');
       if (!button || button.dataset.value === unitSystem) return;
