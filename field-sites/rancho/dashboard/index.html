@@ -8,10 +8,10 @@
   <meta name="description" content="Half-hourly soil, sap flow, stem water, weather and battery observations from the Campbell station at Rancho Venada.">
   <link rel="icon" href="../rancho-logo.svg">
   <link rel="stylesheet" href="../rancho.css?v=2141db7f2eeb">
-  <link rel="stylesheet" href="dashboard.css?v=3">
+  <link rel="stylesheet" href="dashboard.css?v=4">
   <script defer src="../../sfpuc/dashboard/vendor/chart.umd.min.js"></script>
   <script defer src="storage.js?v=1"></script>
-  <script defer src="dashboard.js?v=3"></script>
+  <script defer src="dashboard.js?v=4"></script>
 </head>
 <body>
 <nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="../">Weather</a><a href="./" aria-current="page">Data</a><a href="../atlas/">Field Atlas</a></div></nav>
@@ -43,6 +43,14 @@
     </div>
     <div id="profiles"></div>
   </section>
+  <section id="gropoint-p" aria-labelledby="p-title" hidden>
+    <div class="nest-heading">
+      <h2 id="p-title">GroPoint P</h2>
+      <span>Channel order as recorded · Depths unverified · First reading Dec 23, 2026 at 15:00</span>
+    </div>
+    <p class="warning" id="p-note" hidden></p>
+    <div id="p-plots"></div>
+  </section>
   <div id="plots"></div>
   <template id="panel">
     <section class="panel">
@@ -64,12 +72,12 @@
     </details>
     <details><summary>Station, timing and data quality</summary>
       <p>The Campbell CR1000X at Mountain House stores half-hourly records. The Raspberry Pi checks for new data twice an hour. This page checks for published changes every ten minutes. Times follow the logger clock without a time zone adjustment. The charts use elapsed time and leave missing intervals blank.</p>
-      <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. Raw measurement plots and downloads retain the original logger values.</p>
+      <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. For GroPoint P, the count starts at its first record. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. Raw measurement plots and downloads retain the original logger values.</p>
       <p>The August 2021 installation notes place CS650 probes 1, 2 and 5 under the north-slope trees at 20, 40 and 60 cm. The probes run roughly parallel to the slope. Probe 3 is in the south hollow at 17 cm and probe 4 is on the south slope at 20 cm. Both are excluded from the north profile.</p>
       <p>Each colored column represents one half-hour record. The profile varies linearly between neighboring measurements at that time. Blank bands indicate missing readings. Colors span the selected period’s range, rounded outward. The numbers below the profiles are measured values.</p>
       <p><strong>North-slope storage</strong> is the water above a common reference VWC between 20 and 60 cm. The reference is the lowest VWC at any of the three depths in the full dashboard record since November 23, 2026. It stays the same across date selections and updates if a drier reading arrives. <span id="storage-ref"></span></p>
       <p>We integrate the linear profile over 20–40 and 40–60 cm. With VWC in m³/m³, storage in mm equals 100 × (θ₂₀ + 2θ₄₀ + θ₆₀ − 4θₘᵢₙ). We omit intervals missing any probe. Window change compares the two endpoints and requires both. The storage CSV includes the three measured values, reference VWC and calculated storage.</p>
-      <p>GroPoint channels are grouped by address and segment. Tree identities and GroPoint installation depths are unverified. Stem temperature and diagnostic tables are declared but unused in this program.</p>
+      <p>GroPoint P records five water contents in percent and seven temperatures in °C. The two sets of channel numbers do not establish matching depths. The dashboard flags moisture channels that read zero in every row of the selected period (at least two rows). Tree identities and GroPoint installation depths are unverified. Stem temperature and diagnostic tables are declared but unused in this program.</p>
       <p>The <a href="../">weather dashboard</a> uses a separate Ambient Weather station for its recent observations. This page shows only Campbell measurements. Review the solar radiation record before using it.</p>
       <p id="program"></p>
     </details>

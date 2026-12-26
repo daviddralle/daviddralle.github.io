@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const STEP=1800000, DAY=48*STEP;
 const colors=['#77dace','#f3bf76','#bdabff','#8dc6ff','#d0e785','#f39297','#c6cace','#ef9cde','#8ad1a2'];
-const ids={weather:'TableRV',soil:'SoilMoisture',gro:'GropointTable',sap:'Sap_Flow_Data',stem:'Stem_Water_Data'};
+const ids={weather:'TableRV',soil:'SoilMoisture',gro:'GropointTable',probe:'GroPointP',sap:'Sap_Flow_Data',stem:'Stem_Water_Data'};
 const panels=[], cache=new Map();
 let meta, selection='7', from, through, latest, first, loadId=0, slots=[], rows={}, selectedAt=null, selectedDepth=null;
 const asTime=s=>Date.parse(s.replace(' ','T')+'Z');
@@ -225,6 +225,14 @@ function plotStorage(moisture){
   });
 }
 
+function setupProbe(){
+  for(const [prefix,title,count] of [['groMP_','Water content',5],['groTP_','Temperature',7]]){
+    const keys=Array.from({length:count},(_,i)=>prefix+(i+1));
+    const g=group(title,ids.probe,keys,keys.map((_,i)=>'Ch '+(i+1)));
+    addPanel('GroPoint P',[g],$('p-plots'));
+  }
+  $('gropoint-p').hidden=false;
+}
 function setup(){
   setupProfiles();
   setupStorage();
@@ -256,29 +264,39 @@ function setup(){
     weather.push(group(title,ids.weather,keys,parts?parts.split(' '):[title],f==='Rain_mm'));
   }
   for(const [name,groups] of [['Soil',soil],['Sap flow',sap],['Weather & power',weather],['Stem water',stem]]){
-    const node=$('panel').content.firstElementChild.cloneNode(true);
-    node.querySelector('h2').textContent=name;
-    const select=node.querySelector('select');
-    select.setAttribute('aria-label',name+' measurement');
-    groups.forEach((g,i)=>select.add(new Option(g.title+(g.unit?' ('+g.unit+')':''),i)));
-    const p={name,node,groups,select,canvas:node.querySelector('canvas'),hidden:new Set()};
-    select.onchange=()=>{p.hidden.clear();plot(p)};
-    node.querySelector('.download').onclick=()=>download(p.g.table,p.g.cols);
-    p.canvas.onpointermove=e=>{
-      if(!p.chart)return;
-      const i=p.chart.scales.x.getValueForPixel(e.clientX-p.canvas.getBoundingClientRect().left);
-      if(i>=0&&i<slots.length)cursor(i);
-    };
-    p.canvas.onpointerleave=()=>cursor(null);
-    $('plots').append(node);
-    panels.push(p);
+    addPanel(name,groups,$('plots'));
   }
+  if(meta.tables[ids.probe])setupProbe();
   for(const table of Object.keys(meta.tables)){
     const supported=new Set(panels.flatMap(p=>p.groups.filter(g=>g.table===table).flatMap(g=>g.keys)));
     if(meta.tables[table].keys.some(k=>!supported.has(k)))throw Error('Unexpected measurement in '+table);
     $('table').add(new Option(table,table));
   }
   $('program').textContent='CR1000X · '+meta.program+' · Program signature '+meta.signature;
+}
+function addPanel(name,groups,container){
+  const node=$('panel').content.firstElementChild.cloneNode(true);
+  const p={name,node,groups,g:groups[0],canvas:node.querySelector('canvas'),hidden:new Set()};
+  const select=node.querySelector('select');
+  const title=g=>g.title+(g.unit?' ('+g.unit+')':'');
+  if(groups.length===1){
+    node.querySelector('h2').textContent=title(p.g);
+    select.remove();
+  }else{
+    node.querySelector('h2').textContent=name;
+    select.setAttribute('aria-label',name+' measurement');
+    groups.forEach((g,i)=>select.add(new Option(title(g),i)));
+    select.onchange=()=>{p.g=groups[select.selectedIndex];p.hidden.clear();plot(p)};
+  }
+  node.querySelector('.download').onclick=()=>download(p.g.table,p.g.cols);
+  p.canvas.onpointermove=e=>{
+    if(!p.chart)return;
+    const i=p.chart.scales.x.getValueForPixel(e.clientX-p.canvas.getBoundingClientRect().left);
+    if(i>=0&&i<slots.length)cursor(i);
+  };
+  p.canvas.onpointerleave=()=>cursor(null);
+  container.append(node);
+  panels.push(p);
 }
 function cursor(i,depth=null){
   if(i===selectedAt&&depth===selectedDepth)return;
@@ -295,15 +313,22 @@ function cursor(i,depth=null){
     updateLegend(p);
   }
 }
+function expectedRows(name){
+  // Keep the shared time axis, but do not count pre-installation slots as outages.
+  if(name!==ids.probe)return slots.length;
+  return Math.max(0,1+(through-Math.max(from,asTime(meta.tables[name].first)))/STEP);
+}
 function updateLegend(p){
   const i=selectedAt??p.last;
   p.buttons.forEach((b,k)=>{
     const val=p.datasets[k].data[i];
-    b.textContent=p.g.names[k]+' '+fmt(val);
+    if(p.g.table===ids.probe){
+      b.textContent=p.g.names[k]+' · '+(val==null?'—':val.toFixed(1)+p.g.unit);
+    }else b.textContent=p.g.names[k]+' '+fmt(val);
     b.title=p.g.keys[k]+(b.disabled?' · No valid measurements':' · Show or hide');
   });
   p.node.querySelector('.bottom span').textContent=(i<0?'No records':label(slots[i]))+'  ·  '+p.g.unit+
-    (selectedAt===null?'  ·  '+rows[p.g.table].length+' of '+slots.length+' rows':'');
+    (selectedAt===null?'  ·  '+rows[p.g.table].length+' of '+expectedRows(p.g.table)+' rows':'');
 }
 const guide={id:'cursor',afterDatasetsDraw(chart){
   if(selectedAt==null)return;
@@ -325,7 +350,7 @@ function timeAxis(){
 }
 function plot(p){
   p.chart?.destroy(); p.chart=null;
-  const g=p.g=p.groups[p.select.selectedIndex], section=p.node;
+  const g=p.g, section=p.node;
   const points=rows[g.table], map=new Map(points.map(r=>[asTime(r[0]),r]));
   p.last=points.length?slots.indexOf(asTime(points.at(-1)[0])):-1;
   p.canvas.setAttribute('aria-label',p.name+' · '+g.title+' ('+g.unit+')');
@@ -356,7 +381,7 @@ function plot(p){
   });
   function showEmpty(){
     empty.hidden=p.datasets.some((d,i)=>d.exists&&!p.hidden.has(i));
-    empty.textContent=!points.length?'No rows in this period.':p.datasets.some(d=>d.exists)?'Select a channel below to show it.':'The logger stored rows but no valid values for this measurement.';
+    empty.textContent=!expectedRows(g.table)?'Before the first GroPoint P reading.':!points.length?'No rows in this period.':p.datasets.some(d=>d.exists)?'Select a channel below to show it.':'The logger stored rows but no valid values for this measurement.';
   }
   updateLegend(p);showEmpty();
   section.querySelector('.download').disabled=!points.length;
@@ -402,8 +427,9 @@ function coverage(){
   for(const [name,table] of Object.entries(meta.tables)){
     const data=rows[name],n=table.keys.filter((k,j)=>data.some(r=>r[j+2]!=null)).length;
     const tr=el('tr');
-    [name,data.at(-1)?.[0]??'—',data.length,slots.length-data.length,n+' / '+table.keys.length].forEach((v,i)=>
-      tr.append(el('td',v,(i===3&&v>0)||(i===4&&n<table.keys.length)?'warning':'')));
+    const expected=expectedRows(name);
+    [name,data.at(-1)?.[0]??'—',data.length,expected?expected-data.length:'—',expected?n+' / '+table.keys.length:'—'].forEach((v,i)=>
+      tr.append(el('td',v,(i===3&&v>0)||(i===4&&expected&&n<table.keys.length)?'warning':'')));
     const td=el('td'),b=el('button','CSV ↓','download');
     b.disabled=!data.length;b.onclick=()=>download(name);td.append(b);tr.append(td);$('coverage').append(tr);
   }
@@ -436,8 +462,21 @@ function metrics(){
     const soil=missing(ids.soil,meta.tables[ids.soil].keys.filter(k=>k.startsWith('VWC_'))).map(k=>k.split('_')[1]);
     const sap=missing(ids.sap,meta.tables[ids.sap].keys.filter(k=>k.startsWith('TotalSapFlow_'))).map(k=>k.at(-1).toUpperCase());
     const gro=rows[ids.gro].length&&rows[ids.gro].every(r=>r.slice(2).every(v=>v==null));
-    const gaps=[soil.length?'CS650 '+soil.join(', '):'',sap.length?'sap flow '+sap.join(', '):'',gro?'all GroPoint channels':''].filter(Boolean);
+    const gaps=[soil.length?'CS650 '+soil.join(', '):'',sap.length?'sap flow '+sap.join(', '):'',gro?'GroPoint 6–9':''].filter(Boolean);
     if(gaps.length)warnings.push('No valid readings for '+gaps.join(' · ')+'.');
+  }
+  if(meta.tables[ids.probe]){
+    const data=rows[ids.probe],notes=[];
+    if(expectedRows(ids.probe)&&!data.length)notes.push('No GroPoint P records in this period.');
+    if(data.length){
+      const keys=meta.tables[ids.probe].keys;
+      const missing=keys.filter((k,i)=>data.every(r=>r[i+2]==null));
+      if(missing.length)notes.push('No readings for '+missing.join(', ')+'.');
+      const zeros=keys.filter((k,i)=>k.startsWith('groMP_')&&data.length>=2&&data.every(r=>r[i+2]===0));
+      for(const key of zeros)notes.push('Check moisture channel '+key.split('_')[1]+'. It read 0% in all '+data.length+' records in this window.');
+    }
+    $('p-note').textContent=notes.join(' ');
+    $('p-note').hidden=!notes.length;
   }
   $('issue').textContent=warnings.join('  ');$('issue').hidden=!warnings.length;
 }
@@ -458,11 +497,16 @@ async function load(refresh=false){
   const id=++loadId;
   try{
     if(!meta||refresh){
-      const next=await get('manifest.json');
+      const next=await get('manifest.json?v=4');
       if(id!==loadId)return;
       const initial=!meta;
+      const probeAdded=!initial&&!meta.tables[ids.probe]&&next.tables[ids.probe];
       meta=next;
       if(initial)setup();
+      else if(probeAdded){
+        setupProbe();
+        $('table').add(new Option(ids.probe,ids.probe));
+      }
       latest=Math.max(...Object.values(meta.tables).map(t=>asTime(t.last)));
       first=Math.min(...Object.values(meta.tables).map(t=>asTime(t.first)));
       for(const input of [$('start'),$('end')]){
@@ -506,6 +550,7 @@ async function load(refresh=false){
     const soilRows=new Map(rows[ids.soil].map(r=>[asTime(r[0]),r]));
     profiles.forEach(p=>plotProfile(p,soilRows));
     plotStorage(profiles[0]);
+    if(id===1&&location.hash==='#gropoint-p')$('gropoint-p').scrollIntoView();
   }catch(e){
     if(id===loadId){
       $('error').hidden=false;

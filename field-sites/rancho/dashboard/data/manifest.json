@@ -490,10 +490,44 @@
       "last": "2026-12-26 07:30:00",
       "count": 1259,
       "latestReceived": "2026-12-26T16:12:08+00:00"
+    },
+    "GroPointP": {
+      "keys": [
+        "groMP_1",
+        "groMP_2",
+        "groMP_3",
+        "groMP_4",
+        "groMP_5",
+        "groTP_1",
+        "groTP_2",
+        "groTP_3",
+        "groTP_4",
+        "groTP_5",
+        "groTP_6",
+        "groTP_7"
+      ],
+      "units": [
+        "%",
+        "%",
+        "%",
+        "%",
+        "%",
+        "Deg C",
+        "Deg C",
+        "Deg C",
+        "Deg C",
+        "Deg C",
+        "Deg C",
+        "Deg C"
+      ],
+      "first": "2026-12-23 15:00:00",
+      "last": "2026-12-26 08:00:00",
+      "count": 131,
+      "latestReceived": "2026-12-26T16:12:08+00:00"
     }
   },
   "months": {
     "2026-11": "d573e24dba8bf4df",
-    "2026-12": "1dd169431db07071"
+    "2026-12": "19dee8c5e12f3cda"
   }
 }

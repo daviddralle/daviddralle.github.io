@@ -25,7 +25,7 @@ select:hover,button:hover {border-color:var(--accent)}
 #period,#dates {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 #dates label,.fields label {display:flex;gap:6px;align-items:center}
 #issue,#error {font-size:12px;line-height:1.5;margin:10px 0}
-#plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#plots,#p-plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .panel,#records {border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:13px 15px;min-width:0}
 .panel {display:flex;flex-direction:column}
 .heading {gap:5px 10px;margin-bottom:10px}
@@ -60,7 +60,7 @@ details p {max-width:100ch;margin-bottom:10px;line-height:1.6}
   .metrics div {padding:9px}
 }
 @media(max-width:799px) {
-  #plots {grid-template-columns:1fr}
+  #plots,#p-plots {grid-template-columns:1fr}
   .metrics {grid-template-columns:repeat(3,1fr)}
   .metrics div:nth-child(4) {grid-column:span 2}
   .fresh {text-align:left}
@@ -133,3 +133,6 @@ details p {max-width:100ch;margin-bottom:10px;line-height:1.6}
   #storage {order:1}
   #profiles .panel:nth-child(2) {order:2}
 }
+
+#gropoint-p {margin-bottom:12px;scroll-margin-top:12px}
+#p-note {font-size:12px;margin-bottom:8px}
