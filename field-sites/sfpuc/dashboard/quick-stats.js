@@ -12,7 +12,7 @@ function storageMm(values,bounds){
  return values.reduce((sum,v,i)=>sum+v/100*(bounds[i][1]-bounds[i][0])*10,0);
 }
 // Integrate first. The driest layers need not occur at the same time.
-function storageSeries(rows,offset,wyStart,bounds=defaultBounds){
+function storageSeries(rows,offset,wyStart,bounds=defaultBounds,rockFraction=0){
  const series=[];
  let minimum=null;
  for(const row of rows){
@@ -23,10 +23,12 @@ function storageSeries(rows,offset,wyStart,bounds=defaultBounds){
   if(mm!==null&&(!minimum||mm<minimum.mm))minimum={time:t,mm};
   series.push([row[0],mm]);
  }
- for(const point of series)if(point[1]!==null)point[1]-=minimum.mm;
+ // Locate the minimum before scaling, even at 100% rock.
+ for(const point of series)if(point[1]!==null)point[1]=(point[1]-minimum.mm)*(1-rockFraction);
+ if(minimum)minimum.mm*=1-rockFraction;
  return {rows:series,minimum};
 }
-function storageChange(rows,offset,start,end,bounds=defaultBounds){
+function storageChange(rows,offset,start,end,bounds=defaultBounds,rockFraction=0){
  // Two-hour observations are current; never interpolate across an outage.
  const maxGap=2.5*H,n=bounds.length;
  let before=null,after=null;
@@ -41,10 +43,10 @@ function storageChange(rows,offset,start,end,bounds=defaultBounds){
  let final=null;
  for(let i=rows.length-1;i>=0;i--){const t=stamp(rows[i][0]);if(t>end)continue;if(end-t>maxGap||t<=start)break;const v=profile(rows[i],offset,n);if(v){final={time:t,values:v};break;}}
  if(!final)return {value:null,reason:'No complete profile within 2.5 hours of the window end.'};
- const value=storageMm(final.values.map((v,i)=>v-initial.values[i]),bounds);
+ const value=storageMm(final.values.map((v,i)=>v-initial.values[i]),bounds)*(1-rockFraction);
  return {value,initial,final,depthCm:bounds.at(-1)[1]-bounds[0][0]};
 }
-function summarize(data,start,end){
+function summarize(data,start,end,rockFraction=0){
  const rainIndex=data.weather.fields.indexOf('Rain_mm_Tot')+1,tempIndex=data.weather.fields.indexOf('AirT_C_Avg')+1;
  let total=0,coveredMs=0,apportioned=false,lastRain=null;
  const temperatures=[];
@@ -58,7 +60,7 @@ function summarize(data,start,end){
   if(t>start&&t<=end&&finite(temp))temperatures.push({time:t,value:temp});
  }
  const values=temperatures.map(p=>p.value),bounds=data.soil.moisture_layer_bounds_cm||defaultBounds;
- return {start,end,rain:{value:coveredMs?total:null,coveredMs,coverage:coveredMs/(end-start),apportioned,lastRain},temperature:{min:values.length?Math.min(...values):null,max:values.length?Math.max(...values):null,latest:temperatures.at(-1)||null,count:values.length},storage:{T:storageChange(data.soil.rows,0,start,end,bounds),U:storageChange(data.soil.rows,5,start,end,bounds)}};
+ return {start,end,rain:{value:coveredMs?total:null,coveredMs,coverage:coveredMs/(end-start),apportioned,lastRain},temperature:{min:values.length?Math.min(...values):null,max:values.length?Math.max(...values):null,latest:temperatures.at(-1)||null,count:values.length},storage:{T:storageChange(data.soil.rows,0,start,end,bounds,rockFraction),U:storageChange(data.soil.rows,5,start,end,bounds,rockFraction)}};
 }
 const api={summarize,storageChange,storageSeries};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.QuickStats=api;

@@ -28,13 +28,14 @@ const sharedCursor={
   c.save();c.beginPath();c.setLineDash([3,3]);c.strokeStyle='#d5e5e9aa';c.lineWidth=1;c.moveTo(x,a.top);c.lineTo(x,a.bottom);c.stroke();c.restore();
  }
 };
+function visiblePoints(data,start,end){
+ let first=data.findIndex(p=>p.x>=start);if(first<0)first=data.length;
+ let last=data.findIndex(p=>p.x>end);if(last<0)last=data.length;
+ return data.slice(Math.max(0,first-1),Math.min(data.length,last+1));
+}
 function line(id,datasets,unit,limits={}){
  const [start,end]=extent(),shared=responseIds.has(id),bottom=id.startsWith('rain-');
- const visible=datasets.map(s=>{
-  let first=s.data.findIndex(p=>p.x>=start);if(first<0)first=s.data.length;
-  let last=s.data.findIndex(p=>p.x>end);if(last<0)last=s.data.length;
-  return {...s,data:s.data.slice(Math.max(0,first-1),Math.min(s.data.length,last+1))};
- });
+ const visible=datasets.map(s=>({...s,data:visiblePoints(s.data,start,end)}));
  const c=new Chart($('#'+id),{
   type:'line',plugins:[sharedCursor],
   data:{datasets:visible.map((s,i)=>({borderWidth:1.8,pointRadius:s.data.filter(p=>finite(p.y)).length<3?3:0,pointHitRadius:7,spanGaps:false,tension:0,borderColor:['#72c8cc','#dcb575','#b8a4d7'][i%3],...s}))},
@@ -82,8 +83,10 @@ function placeWindowMetrics(){
  box.style.left=(left-base.left)+'px';box.style.top=(head.top-base.top)+'px';box.style.width=width+'px';
  box.style.height=(bar.getBoundingClientRect().bottom-head.top)+'px';box.classList.toggle('compact-metrics',width<500);
 }
+const rockInput=$('#rock-fraction');
+const rockFraction=()=>rockInput.valueAsNumber/100;
 function renderWindowMetrics(start,end){
- const stats=QuickStats.summarize(data,start,end),rain=stats.rain,temp=stats.temperature;
+ const stats=QuickStats.summarize(data,start,end,rockFraction()),rain=stats.rain,temp=stats.temperature;
  const rainMissing=rain.coverage<.999999,metrics=[],details=[];
  const add=(label,value,sub,note)=>{metrics.push({label,value,sub,note});details.push(label+': '+value+'. '+note);};
  const range=fmt(start)+' to '+fmt(end)+' PST.';
@@ -93,15 +96,15 @@ function renderWindowMetrics(start,end){
  add('Air · hourly min/max',finite(temp.min)?display(temp.min,1)+'–'+display(temp.max,1)+' °C':'—',temp.latest?'latest '+display(temp.latest.value,1)+' °C':'no observations',range+' Minimum and maximum of '+temp.count+' hourly mean temperatures; these are not instantaneous temperature extremes.'+(temp.latest?' Latest hourly mean ends '+fmt(temp.latest.time)+' PST.':''));
  for(const probe of ['T','U']){
   const s=stats.storage[probe],value=finite(s.value)?(s.value>0?'+':'')+display(s.value,1)+' mm':'—';
-  const note=finite(s.value)?'Change in soil water stored over 0–'+s.depthCm+' cm: sum of layer VWC changes × layer thickness. All five layers required; zero is valid. From '+fmt(s.initial.time)+(s.initial.interpolated?' (linearly interpolated)':'')+' to '+fmt(s.final.time)+' PST. No extrapolation to the window end. Positive means storage gain.':s.reason;
-  add('Δ storage · '+probe,value,finite(s.value)?'0–75 cm':'missing endpoint',note);
+  const note=finite(s.value)?'Change in soil water stored over 0–'+s.depthCm+' cm: sum of layer VWC changes × layer thickness, adjusted for '+rockInput.value+'% rock by volume. All five layers required; zero is valid. From '+fmt(s.initial.time)+(s.initial.interpolated?' (linearly interpolated)':'')+' to '+fmt(s.final.time)+' PST. No extrapolation to the window end. Positive means storage gain.':s.reason;
+  add('Δ storage · '+probe,value,finite(s.value)?'0–75 cm · '+rockInput.value+'% rock':'missing endpoint',note);
  }
  const box=$('#window-metrics');box.replaceChildren();
  for(const m of metrics){const el=document.createElement('div');el.className='window-metric';el.title=m.note;el.setAttribute('aria-label',m.label+': '+m.value+'. '+m.note);for(const [tag,cls,text] of [['span','metric-label',m.label],['strong','metric-value',m.value],['span','metric-sub',m.sub]]){const child=document.createElement(tag);child.className=cls;child.textContent=text;el.append(child);}box.append(el);}
  const detail=$('#window-metrics-detail');detail.replaceChildren();for(const text of details){const p=document.createElement('p');p.textContent=text;detail.append(p);}
  placeWindowMetrics();
 }
-function renderSoil(moisture){
+function renderSoil(moisture,updateOnly=false){
  const storage=soilMode==='storage';
  const title=storage?'Soil storage · 0–75 cm':'Soil moisture · layers';
  const unit=storage?'mm above WY min':'m³/m³';
@@ -114,16 +117,22 @@ function renderSoil(moisture){
  const depthColors=['#84d9df','#79b98e','#dec17f','#d4938a','#ac9dd2'];
  for(const [probe,offset] of [['T',0],['U',5]]){
   const id='soil-'+probe+'-chart',canvas=$('#'+id),empty=$('#storage-'+probe+'-empty');
-  canvas.setAttribute('aria-label','GroPoint '+probe+' '+title+' ('+unit+')');
+  canvas.setAttribute('aria-label','GroPoint '+probe+' '+title+' ('+unit+')'+(storage?' at '+rockInput.value+'% rock':''));
   empty.hidden=true;
   if(!storage){
    line(id,depths.map((depth,i)=>({label:depth.join('–')+' cm',data:points(data.soil.rows,offset+i+1,Infinity,.01),borderColor:depthColors[i]})),'m³/m³',{min:moisture[0],max:moisture[1]});
    continue;
   }
-  const series=QuickStats.storageSeries(data.soil.rows,offset,time(data.water_year_start),depths);
+  const series=QuickStats.storageSeries(data.soil.rows,offset,time(data.water_year_start),depths,rockFraction());
   if(series.minimum)references.push(probe+' reached '+display(series.minimum.mm,2)+' mm on '+fmt(series.minimum.time)+' PST.');
   const values=points(series.rows,1,2.5);
   empty.hidden=values.some(p=>p.x>=start&&p.x<=end&&finite(p.y));
+  if(updateOnly){
+   const chart=Chart.getChart(canvas);
+   chart.data.datasets[0].data=visiblePoints(values,start,end);
+   chart.update('none');
+   continue;
+  }
   // Keep isolated observations visible on either side of a gap.
   const pointRadius=ctx=>{
    const i=ctx.dataIndex,d=ctx.dataset.data;
@@ -133,7 +142,7 @@ function renderSoil(moisture){
  }
  const reference=$('#storage-reference');
  reference.hidden=!references.length;
- reference.textContent='Observed minima for WY '+data.water_year+'. '+references.join(' ');
+ reference.textContent='Storage minima at '+rockInput.value+'% rock for WY '+data.water_year+'. '+references.join(' ');
 }
 function render(){if(!data)return;charts.forEach(c=>c.destroy());charts=[];heatJobs=[];cursorTime=null;$('#response-time').textContent='Fixed PST';document.querySelectorAll('[data-window]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.window===windowHours)));
  const [start,end]=extent();renderWindowMetrics(start,end);$('#through').textContent='Through '+fmt(end)+' · PST';const receipt=new Date(data.received_through_utc);$('#received').textContent='Received '+receipt.toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
@@ -148,6 +157,22 @@ function render(){if(!data)return;charts.forEach(c=>c.destroy());charts=[];heatJ
  const power=data.power.rows.length?[{label:'15-min mean',data:points(data.power.rows,1,.375)},{label:'15-min minimum',data:points(data.power.rows,2,.375),borderDash:[4,3]}]:[{label:'Daily minimum',data:points(data.daily_power.rows,1,36)}];$('#power-note').textContent=data.power.rows.length?'15-minute mean and minimum; the first interval after restart can be partial.':'Daily minimum only; awaiting 15-minute records.';line('power-chart',power,'V');
  const latest=data.power.rows.filter(r=>finite(r[1])).at(-1),daily=data.daily_power.rows.filter(r=>finite(r[1])).at(-1),battery=latest||daily;$('#battery-shortcut').textContent=battery?'Battery '+display(battery[1],2)+' V'+(latest?'':' · daily min'):'Battery · no readings';$('#battery-shortcut').title=battery?fmt(time(battery[0]))+' PST'+(latest&&finite(latest[2])?' · 15-min minimum '+display(latest[2],2)+' V':''):'Open battery plot';placeWindowMetrics();
 }
+function showRockFraction(){
+ $('#rock-percent').value=rockInput.value+'%';
+ $('#soil-factor').textContent=display(1-rockFraction());
+ rockInput.setAttribute('aria-valuetext',rockInput.value+' percent');
+}
+showRockFraction();
+let rockFrame;
+rockInput.addEventListener('input',()=>{
+ showRockFraction();
+ cancelAnimationFrame(rockFrame);
+ rockFrame=requestAnimationFrame(()=>{
+  if(!data)return;
+  renderWindowMetrics(...extent());
+  if(soilMode==='storage')renderSoil(null,true);
+ });
+});
 new ResizeObserver(()=>placeWindowMetrics()).observe($('header'));
 async function load(){const version=++loadVersion;try{const r=await fetch('data/quick.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);const next=await r.json();if(version!==loadVersion)return;if(next.schema_version!==1)throw Error('Unsupported data');data=next;$('#load-error').hidden=true;render();}catch(e){$('#load-error').hidden=false;$('#load-error').textContent='The latest observations could not be loaded. Any plots still visible show the previous update.';console.error(e);}}
 $('#battery-shortcut').addEventListener('click',()=>{const extra=$('#extra-observations');extra.open=true;$('#battery-shortcut').setAttribute('aria-expanded','true');requestAnimationFrame(()=>{$('#power-chart').closest('article').scrollIntoView({behavior:'smooth',block:'center'});});});

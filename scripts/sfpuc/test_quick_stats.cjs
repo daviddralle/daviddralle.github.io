@@ -40,6 +40,20 @@ close(storageChange([soil(0,all(0)),soil(2,[1,2,3,4,5])],0,t,t+2*H,[[0,10],[10,2
 const data={weather:{fields:['Rain_mm_Tot','AirT_C_Avg'],rows:[[ts(0),20,-10],[ts(1),4,10],[ts(2),0,12],[ts(3),null,null],[ts(4),2,8]]},soil:{rows}};
 const s=summarize(data,t+.5*H,t+4*H);
 close(s.rain.value,4);close(s.rain.coveredMs/H,2.5);assert.equal(s.rain.apportioned,true);assert.equal(s.rain.lastRain.time,t+4*H);assert.equal(s.temperature.min,8);assert.equal(s.temperature.max,12);
+// Rock volume applies to both probes, including losses, but leaves observations alone.
+const original=JSON.stringify(data);
+const scaled=summarize(data,t,t+2*H,.4);
+close(scaled.storage.T.value,45);
+close(scaled.storage.U.value,-45);
+assert.deepEqual(scaled.rain,summarize(data,t,t+2*H).rain);
+assert.deepEqual(storageSeries(rows,0,t,undefined,.4).rows,[[ts(0),0],[ts(2),45],[ts(4),90]]);
+const u=storageSeries(rows,5,t,undefined,.4);
+assert.equal(u.minimum.time,t+4*H);
+close(u.minimum.mm,45);
+close(u.rows[0][1],90);
+assert.deepEqual(storageSeries(mixed,0,t,bounds,1).rows,[[ts(0),0],[ts(2),0],[ts(4),null]]);
+assert.equal(summarize(data,t-H,t+4*H,.4).storage.T.value,null);
+assert.equal(JSON.stringify(data),original);
 const noRain=summarize({...data,weather:{...data.weather,rows:[[ts(1),0,10]]}},t,t+H);assert.equal(noRain.rain.value,0);assert.equal(noRain.rain.lastRain,null);
 const missing=summarize({...data,weather:{...data.weather,rows:[[ts(1),null,null]]}},t,t+H);assert.equal(missing.rain.value,null);assert.equal(missing.temperature.min,null);
 console.log('Passed storage integration, endpoint coverage, rainfall interval and temperature checks.');
