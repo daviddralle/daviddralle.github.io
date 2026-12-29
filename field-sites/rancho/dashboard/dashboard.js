@@ -247,8 +247,11 @@ function setup(){
     soil.push(group(title,ids.soil,sensors.map(i=>f+'_'+i+'_Avg'),probeLabels));
   for(const n of [6,7,8,9])for(const type of ['M','T']){
     const keys=meta.tables[ids.gro].keys.filter(k=>k.startsWith('gro'+type+n+'_'));
-    const title='GroPoint '+n+' · '+(type==='M'?'Water content':'Temperature');
-    soil.push(group(title,ids.gro,keys,keys.map(k=>'Seg. '+k.split('_')[1])));
+    const name='GroPoint '+n;
+    const title=type==='M'?'Water content':'Temperature';
+    const g=group(title,ids.gro,keys,keys.map(k=>'Seg. '+k.split('_')[1]));
+    soil.push({...g,title:name+' · '+title});
+    if(n===7)addPanel(name,[g],$('gro7-plots'));
   }
   for(const [groups,table,options] of [
     [sap,ids.sap,{TotalSapFlow:'Total flow',Vh_Outer:'Heat velocity · outer',Vh_Inner:'Heat velocity · inner',Alpha_Outer:'Alpha · outer',Alpha_Inner:'Alpha · inner',Beta_Outer:'Beta · outer',Beta_Inner:'Beta · inner',Tmax_Outer:'Tmax · outer',Tmax_Inner:'Tmax · inner'}],
@@ -349,7 +352,7 @@ function updateLegend(p){
   const i=selectedAt??p.last;
   p.buttons.forEach((b,k)=>{
     const val=p.datasets[k].data[i];
-    if(p.g.table===ids.probe){
+    if(p.g.table===ids.probe||p.g.table===ids.gro){
       b.textContent=p.g.names[k]+' · '+(val==null?'—':val.toFixed(1)+p.g.unit);
     }else b.textContent=p.g.names[k]+' '+fmt(val);
     b.title=p.g.keys[k]+(b.disabled?' · No valid measurements':' · Show or hide');
@@ -360,7 +363,7 @@ function updateLegend(p){
     return;
   }
   p.node.querySelector('.bottom span').textContent=(i<0?'No records':label(slots[i]))+'  ·  '+p.g.unit+
-    (selectedAt===null?'  ·  '+rows[p.g.table].length+' of '+expectedRows(p.g.table)+' rows':'');
+    (selectedAt===null?'  ·  '+p.coverage:'');
 }
 const guide={id:'cursor',afterDatasetsDraw(chart){
   if(selectedAt==null)return;
@@ -385,6 +388,10 @@ function plot(p){
   const g=p.g, section=p.node;
   const points=rows[g.table], map=new Map(points.map(r=>[asTime(r[0]),r]));
   p.last=points.length?slots.indexOf(asTime(points.at(-1)[0])):-1;
+  // The shared GroPoint table can contain a row even when this probe was silent.
+  p.coverage=g.table===ids.gro
+    ? points.filter(r=>g.cols.some(col=>r[col]!=null)).length+' of '+expectedRows(g.table)+' intervals with data'
+    : points.length+' of '+expectedRows(g.table)+' rows';
   const isRain=g.keys[0]==='Rain_mm';
   if(isRain)p.last=rainRows.findLastIndex(r=>r[2]!=null);
   p.canvas.setAttribute('aria-label',p.name+' · '+g.title+' ('+g.unit+')');
@@ -594,7 +601,7 @@ async function load(refresh=false){
     const soilRows=new Map(rows[ids.soil].map(r=>[asTime(r[0]),r]));
     profiles.forEach(p=>plotProfile(p,soilRows));
     plotStorage(profiles[0]);
-    if(id===1&&location.hash==='#gropoint-p')$('gropoint-p').scrollIntoView();
+    if(id===1&&['#gropoint-p','#gropoint-7'].includes(location.hash))$(location.hash.slice(1)).scrollIntoView();
   }catch(e){
     if(id===loadId){
       $('error').hidden=false;
