@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="dashboard.css?v=4">
   <script defer src="../../sfpuc/dashboard/vendor/chart.umd.min.js"></script>
   <script defer src="storage.js?v=1"></script>
-  <script defer src="dashboard.js?v=5"></script>
+  <script defer src="dashboard.js?v=6"></script>
 </head>
 <body>
 <nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="../">Weather</a><a href="./" aria-current="page">Data</a><a href="../atlas/">Field Atlas</a></div></nav>
@@ -35,6 +35,7 @@
     <span id="range"></span>
     <a href="#records">Data &amp; downloads ↓</a>
   </section>
+  <div id="rain-note" hidden><span id="rain-source"></span> <button id="rain-download" class="download">Rain CSV ↓</button></div>
   <p id="issue" hidden></p>
   <section aria-labelledby="nest-title">
     <div class="nest-heading">
@@ -71,14 +72,14 @@
       <div class="scroll"><table><thead><tr><th>Field</th><th>Unit</th><th>Latest row</th><th>Last valid time</th><th>Valid rows</th></tr></thead><tbody id="values"></tbody></table></div>
     </details>
     <details><summary>Station, timing and data quality</summary>
-      <p>The Campbell CR1000X at Mountain House stores half-hourly records. The Raspberry Pi checks for new data twice an hour. This page checks for published changes every ten minutes. Times follow the logger clock without a time zone adjustment. The charts use elapsed time and leave missing intervals blank.</p>
-      <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. For GroPoint P, the count starts at its first record. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. Raw measurement plots and downloads retain the original logger values.</p>
+      <p>The Campbell CR1000X at Mountain House stores half-hourly records. The Raspberry Pi checks for new data twice an hour. This page checks for published changes every ten minutes. Times follow the logger clock without a time zone adjustment. Charts leave missing intervals blank except for rainfall during the December 2026 outage.</p>
+      <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. For GroPoint P, the count starts at its first record. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. The logger table downloads and coverage counts retain the original Campbell records.</p>
       <p>The August 2021 installation notes place CS650 probes 1, 2 and 5 under the north-slope trees at 20, 40 and 60 cm. The probes run roughly parallel to the slope. Probe 3 is in the south hollow at 17 cm and probe 4 is on the south slope at 20 cm. Both are excluded from the north profile.</p>
       <p>Each colored column represents one half-hour record. The profile varies linearly between neighboring measurements at that time. Blank bands indicate missing readings. Colors span the selected period’s range, rounded outward. The numbers below the profiles are measured values.</p>
       <p><strong>North-slope storage</strong> is the water above a common reference VWC between 20 and 60 cm. The reference is the lowest VWC at any of the three depths in the full dashboard record since November 23, 2026. It stays the same across date selections and updates if a drier reading arrives. <span id="storage-ref"></span></p>
       <p>We integrate the linear profile over 20–40 and 40–60 cm. With VWC in m³/m³, storage in mm equals 100 × (θ₂₀ + 2θ₄₀ + θ₆₀ − 4θₘᵢₙ). We omit intervals missing any probe. Window change compares the two endpoints and requires both. The storage CSV includes the three measured values, reference VWC and calculated storage.</p>
       <p>GroPoint P records five water contents in percent and seven temperatures in °C. The two sets of channel numbers do not establish matching depths. Tree identities and GroPoint installation depths are unverified. Stem temperature and diagnostic tables are declared but unused in this program.</p>
-      <p>The <a href="../">weather dashboard</a> uses a separate Ambient Weather station for its recent observations. This page shows only Campbell measurements. Review the solar radiation record before using it.</p>
+      <p>The <a href="../">weather dashboard</a> uses a separate Ambient Weather station for its recent observations. The rain plot, total and rain CSV use that gauge where Campbell records are missing from December 27, 2026 at 19:30 through December 29 at 11:00 PST. Gold bars mark Ambient rain. Each <a href="data/ambient-rain-2026-12.json">half-hour amount</a> sums six five-minute changes in the Ambient water-year counter, converted to millimeters. Times mark interval ends. Rain CSV rows identify the source. Review the solar radiation record before using it.</p>
       <p id="program"></p>
     </details>
   </section>

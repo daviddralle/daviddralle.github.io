@@ -318,6 +318,33 @@ function expectedRows(name){
   if(name!==ids.probe)return slots.length;
   return Math.max(0,1+(through-Math.max(from,asTime(meta.tables[name].first)))/STEP);
 }
+// Rain is a derived series. Logger rows and their record numbers stay intact.
+let rainRows=[],ambientRain;
+async function rainForWindow(a,b){
+  if(b<asTime('2026-12-27 19:30:00')||a>asTime('2026-12-29 11:00:00'))return {};
+  if(!ambientRain){
+    const data=await get('ambient-rain-2026-12.json');
+    const values=data.rain_mm;
+    if(Object.keys(values).length!==80||Object.entries(values).some(([t,v],i)=>
+      asTime(t)!==asTime('2026-12-27 19:30:00')+i*STEP||!Number.isFinite(v)||v<0))
+      throw Error('Invalid Ambient rain data');
+    ambientRain=values;
+  }
+  return ambientRain;
+}
+function combineRain(fill){
+  const col=meta.tables.TableRV.keys.indexOf('Rain_mm')+2;
+  const byTime=new Map(rows.TableRV.map(r=>[asTime(r[0]),r]));
+  return slots.map(t=>{
+    const row=byTime.get(t), stamp=iso(t)+' '+time(t)+':00';
+    if(row?.[col]!=null)return [stamp,row[1],row[col],'Campbell CR1000X'];
+    if(fill[stamp]!=null)return [stamp,null,fill[stamp],'Rancho Venada Ambient'];
+    return [stamp,null,null,'Missing'];
+  });
+}
+function downloadRain(){
+  saveCsv([['TIMESTAMP_PST','RECORD','Rain_mm','SOURCE'],...rainRows],'Rain_mm');
+}
 function updateLegend(p){
   const i=selectedAt??p.last;
   p.buttons.forEach((b,k)=>{
@@ -327,6 +354,11 @@ function updateLegend(p){
     }else b.textContent=p.g.names[k]+' '+fmt(val);
     b.title=p.g.keys[k]+(b.disabled?' · No valid measurements':' · Show or hide');
   });
+  if(p.g.keys[0]==='Rain_mm'){
+    p.node.querySelector('.bottom span').textContent=i<0?'No rain records':
+      label(slots[i])+' · mm · '+rainRows[i][3];
+    return;
+  }
   p.node.querySelector('.bottom span').textContent=(i<0?'No records':label(slots[i]))+'  ·  '+p.g.unit+
     (selectedAt===null?'  ·  '+rows[p.g.table].length+' of '+expectedRows(p.g.table)+' rows':'');
 }
@@ -353,14 +385,17 @@ function plot(p){
   const g=p.g, section=p.node;
   const points=rows[g.table], map=new Map(points.map(r=>[asTime(r[0]),r]));
   p.last=points.length?slots.indexOf(asTime(points.at(-1)[0])):-1;
+  const isRain=g.keys[0]==='Rain_mm';
+  if(isRain)p.last=rainRows.findLastIndex(r=>r[2]!=null);
   p.canvas.setAttribute('aria-label',p.name+' · '+g.title+' ('+g.unit+')');
   const legend=section.querySelector('.legend');legend.replaceChildren();
   const empty=section.querySelector('.empty');
   p.datasets=g.cols.map((col,k)=>{
-    const data=slots.map(t=>map.get(t)?.[col]??null);
+    const data=isRain?rainRows.map(r=>r[2]):slots.map(t=>map.get(t)?.[col]??null);
     const color=colors[k%colors.length];
     const exists=data.some(v=>v!=null);
-    return {label:g.names[k],data,exists,borderColor:color,backgroundColor:color,
+    return {label:g.names[k],data,exists,borderColor:color,
+      backgroundColor:isRain?rainRows.map(r=>r[3]==='Rancho Venada Ambient'?colors[1]:color):color,
       borderWidth:g.bar?0:1.65,hidden:p.hidden.has(k),spanGaps:false,tension:0,pointRadius:c=>{
         const i=c.dataIndex;
         return data[i]!=null&&data[i-1]==null&&data[i+1]==null?2:0
@@ -384,7 +419,7 @@ function plot(p){
     empty.textContent=!expectedRows(g.table)?'Before the first GroPoint P reading.':!points.length?'No rows in this period.':p.datasets.some(d=>d.exists)?'Select a channel below to show it.':'The logger stored rows but no valid values for this measurement.';
   }
   updateLegend(p);showEmpty();
-  section.querySelector('.download').disabled=!points.length;
+  section.querySelector('.download').disabled=isRain?p.last<0:!points.length;
   if(p.datasets.every(d=>!d.exists))return;
   p.chart=new Chart(p.canvas,{
     type:g.bar?'bar':'line',data:{labels:slots,datasets:p.datasets},plugins:[guide],
@@ -398,6 +433,7 @@ function plot(p){
   });
 }
 function download(table,cols){
+  if(table===ids.weather&&cols?.length===1&&meta.tables[table].keys[cols[0]-2]==='Rain_mm')return downloadRain();
   const m=meta.tables[table];
   const indices=[0,1,...(cols??m.keys.map((k,i)=>i+2))];
   const data=[['TIMESTAMP','RECORD',...m.keys],...rows[table]].map(row=>indices.map(i=>row[i]));
@@ -440,7 +476,12 @@ function metrics(){
   const col=k=>m.keys.indexOf(k)+2;
   const series=k=>data.map(r=>r[col(k)]).filter(v=>v!=null);
   const last=k=>data.at(-1)?.[col(k)];
-  const rain=series('Rain_mm'),bat=series('BattV_Avg');
+  const rain=rainRows.map(r=>r[2]).filter(v=>v!=null),bat=series('BattV_Avg');
+  const filled=rainRows.filter(r=>r[3]==='Rancho Venada Ambient');
+  $('rain-note').hidden=!filled.length;
+  $('rain-source').textContent=filled.length?'Rain includes '+filled.length+' half hours from the Rancho Ambient gauge ('+
+    Number(filled.reduce((sum,r)=>sum+r[2],0).toFixed(3))+' mm, gold bars).':'';
+  $('rain-download').onclick=downloadRain;
   const cards=$('metrics');cards.replaceChildren();
   const partial=rain.length!==slots.length;
   const items=[
@@ -453,7 +494,7 @@ function metrics(){
     v.append(el('span',' '+u));box.append(el('small',name),v);cards.append(box);
   });
   const warnings=[];
-  if(!Object.values(rows).some(rs=>rs.length))warnings.push('No rows in this period.');
+  if(!Object.values(rows).some(rs=>rs.length))warnings.push('No Campbell rows in this period.');
   else{
     if(partial)warnings.push('Rainfall includes '+rain.length+' of '+slots.length+' intervals.');
     const solar=series('SlrW_Max');
@@ -540,10 +581,15 @@ async function load(refresh=false){
       if(b===latest&&asTime(meta.tables[name].last)>=a&&nextRows[name].at(-1)?.[0]!==meta.tables[name].last)
         throw Error('Station files are updating. Refresh shortly.');
     }
+    let fill={},rainUnavailable=false;
+    try{fill=await rainForWindow(a,b)}catch(e){rainUnavailable=true;console.warn(e)}
+    if(id!==loadId)return;
     from=a;through=b;rows=nextRows;selectedAt=null;selectedDepth=null;
     slots=Array.from({length:1+(b-a)/STEP},(_,i)=>a+i*STEP);
+    rainRows=combineRain(fill);
     $('range').textContent=label(a)+' – '+label(b)+'  ·  logger time';
-    $('error').hidden=true;
+    $('error').hidden=!rainUnavailable;
+    if(rainUnavailable)$('error').textContent='Ambient rainfall could not load. Showing Campbell observations only.';
     metrics();coverage();panels.forEach(plot);
     const soilRows=new Map(rows[ids.soil].map(r=>[asTime(r[0]),r]));
     profiles.forEach(p=>plotProfile(p,soilRows));
