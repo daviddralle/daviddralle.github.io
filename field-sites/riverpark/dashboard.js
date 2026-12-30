@@ -61,8 +61,8 @@ if (typeof document !== 'undefined') {
   const dateText = (t, opts={}) => new Intl.DateTimeFormat('en-US',{timeZone:ZONE,month:'short',day:'numeric',...opts}).format(t);
   const fmt = (v, digits=1) => valid(v) ? v.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits}) : '—';
   const unit = kind => kind === 'temp' ? (units==='us'?'°F':'°C') : ['wind','gust'].includes(kind) ? (units==='us'?'mph':'m/s') : kind==='humidity'?'%':units==='us'?'in':'mm';
-  const fetchJSON = async file => {
-    const response = await fetch(`data/${file}`, {cache:'no-cache'});
+  const fetchJSON = async (file,version) => {
+    const response = await fetch(`data/${file}?v=${encodeURIComponent(version)}`, {cache:'no-cache'});
     if (!response.ok) throw Error(`Could not load ${file}`);
     return response.json();
   };
@@ -81,8 +81,8 @@ if (typeof document !== 'undefined') {
     $('current-rate').textContent=`Rate ${fmt(convert(r[8],'rain',units),units==='us'?3:1)} ${unit('rain')}/h`;
     $('reading-time').textContent=dateText(r[0],{month:undefined,day:undefined,hour:'numeric',minute:'2-digit'});
     const age=Math.max(0,Math.round((Date.now()-r[0])/60000));
-    $('status').textContent=age<=90?'Station reporting':age<=180?'Observations delayed':'Station data stale';
-    $('status-dot').className=age<=90?'live':age<=180?'stale':'offline';
+    $('status').textContent=age<=30?'Station reporting':age<=180?'Observations delayed':'Station data stale';
+    $('status-dot').className=age<=30?'live':age<=180?'stale':'offline';
     $('updated').textContent=`${dateText(r[0],{year:'numeric',hour:'numeric',minute:'2-digit'})} · ${age<60?age+' min':Math.floor(age/60)+' h'} ago`;
     $('archive-coverage').textContent=`Archive: ${dateText(manifest.start,{year:'numeric'})} – ${dateText(manifest.end,{year:'numeric'})}. ${manifest.count.toLocaleString()} observations. Gaps in station reporting are retained.`;
     document.querySelectorAll('[data-unit]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.unit===units)));
@@ -95,7 +95,7 @@ if (typeof document !== 'undefined') {
       return first<=end && next.getTime()>=start-STEP;
     });
     await Promise.all(required.map(async month=>{
-      if (!months.has(month)) months.set(month,(await fetchJSON(`observations-${month}.json`)).rows);
+      if (!months.has(month)) months.set(month,(await fetchJSON(`observations-${month}.json`,manifest.updated)).rows);
     }));
     return required.flatMap(month=>months.get(month));
   }
@@ -199,13 +199,23 @@ if (typeof document !== 'undefined') {
     const url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/csv'}));
     const a=document.createElement('a');a.href=url;a.download=`riverpark-${dailyMode?'daily':'5min'}-${localDay(bounds.end)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
+  let refreshing=false;
   async function refresh() {
+    if(refreshing || document.hidden)return;
+    refreshing=true;
     try {
-      const [m,r,d,c]=await Promise.all(['manifest.json','recent.json','daily.json','rain-corrections.json'].map(fetchJSON));
+      const m=await fetchJSON('manifest.json',Math.floor(Date.now()/60000));
+      if(manifest && m.updated===manifest.updated && $('error').hidden){
+        renderCurrent();
+        return;
+      }
+      const [r,d,c]=await Promise.all(['recent.json','daily.json','rain-corrections.json'].map(file=>fetchJSON(file,m.updated)));
       manifest=m;recent=r;daily=d;corrections=c.corrections;months.clear();renderCurrent();
       if(typeof Chart==='undefined')throw Error('Chart library unavailable');
       await render();
     }catch(error){$('status').textContent='Data unavailable';$('status-dot').className='offline';showError('Station data could not be loaded. Reload to retry, or use the Ambient Weather link below.');$('plot-stack').setAttribute('aria-busy','false');}
+    finally {refreshing=false;}
   }
-  refresh();setInterval(refresh,5*60000);
+  document.addEventListener('visibilitychange',refresh);
+  refresh();setInterval(refresh,60000);
 }

@@ -11,9 +11,16 @@ increments remain null, and incomplete daily totals are marked in the UI.
 
 Update: `python3 scripts/riverpark/update.py`. Explicit backfill:
 `python3 scripts/riverpark/update.py --start YYYY-MM-DD`.
-Scheduled updates run on pi5 every hour at :20 Pacific, matching Rancho's hourly
-frequency and offsetting its :10 run. The Pi's normal Git push triggers Pages.
-The GitHub Actions workflow is manual-only recovery, with no scheduled trigger.
+The archive targets a 15-minute interval. GitHub Actions checks at minutes
+07, 22, 37 and 52. It skips publications less than ten minutes apart and
+avoids minutes 18 through 21 to give pi5 priority at minute 20. If the Pi
+is offline, the check at minute 22 covers its slot. Scheduled runs can be
+delayed. Manual dispatch bypasses the timing checks. A Pi push triggers Pages
+directly and the workflow requests a Pages build after it publishes new data.
+
+A visible dashboard checks the manifest every minute and when the tab becomes
+visible. It reloads the series when the publication time changes. The status
+shows a delay when the latest reading is more than 30 minutes old.
 
 Pi entry point: `/home/daviddralle/daviddralle.github.io/scripts/riverpark/run_update.sh`.
 Crontab: `20 * * * * /bin/bash /home/daviddralle/daviddralle.github.io/scripts/riverpark/run_update.sh >> /home/daviddralle/logs/riverpark/update.log 2>&1`.
@@ -36,7 +43,7 @@ with the interval ending at 04:05. The exact onset of clogging is unknown.
 The dashboard applies this addition once to both five-minute and daily views,
 and the plotted CSV includes it. Original monthly observations, recent data,
 station daily summaries, and current readings remain source values. Corrections
-are stored separately so hourly API refreshes cannot overwrite or compound them.
+are stored separately so API refreshes cannot overwrite or compound them.
 The existing 16:05–16:15 reporting gap remains incomplete; its 0.015-inch counter
 increase is still excluded from observed interval sums. No visible correction
 label is shown, as requested by the owner.

@@ -121,15 +121,32 @@ def summarize(rows):
     return result
 
 
+def scheduled_update_due(previous, now):
+    # GitHub can delay jobs. Avoid a second build after the Pi or a late run.
+    age = now - datetime.fromisoformat(previous['updated'])
+    return age >= timedelta(minutes=10) and not 18 <= now.minute <= 21
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start', help='Backfill from a local ISO date; default: update latest 2 days')
     parser.add_argument('--output', type=Path, default=ROOT)
+    parser.add_argument('--scheduled', action='store_true', help='Avoid duplicate publications from GitHub Actions')
     args = parser.parse_args()
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
+    manifest = out / 'manifest.json'
+    previous = json.loads(manifest.read_text()) if manifest.exists() else None
+    if args.scheduled and previous and not scheduled_update_due(previous, datetime.now(timezone.utc)):
+        print('Recent publication or Pi update window. Skipping scheduled run.')
+        return
     station = request('/devices', {'public.slug': SLUG})[0]
     latest = clean(station['lastData'])
+    if not latest or (previous and latest[0] < previous['current'][0]):
+        raise RuntimeError('Station response missing or older than the published reading')
+    if args.scheduled and previous and latest[0] == previous['current'][0]:
+        print('Station has no new reading.')
+        return
     rows = {}
     for path in sorted(out.glob('observations-*.json')):
         rows.update((r[0], r) for r in json.loads(path.read_text())['rows'])
@@ -165,6 +182,10 @@ def main():
     ordered = sorted(rows.values())
     if not ordered:
         raise RuntimeError('No observations returned')
+    if previous and (len(ordered) < previous['count'] or ordered[-1][0] < previous['end']):
+        raise RuntimeError('Archive would lose observations')
+    if ordered[-1][0] < latest[0] - 8 * 86400_000:
+        raise RuntimeError('Recent observations are empty')
     daily = summarize(ordered)
     now = datetime.now(timezone.utc).isoformat()
     write(out / 'daily.json', {'updated': now, 'days': daily})
