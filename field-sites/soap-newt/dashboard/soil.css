@@ -1,0 +1,137 @@
+#soil-moisture {
+  margin-bottom: 18px;
+  scroll-margin-top: 12px;
+  min-width: 0;
+}
+#soil-moisture h2 {
+  margin: 0;
+}
+#soil-moisture button,
+#soil-moisture input,
+#soil-moisture select {
+  padding: 6px 9px;
+  min-width: 0;
+  font-size: 12px;
+}
+#soil-moisture label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#soil-moisture input,
+#soil-moisture select {
+  color: var(--ink);
+}
+#soil-moisture details {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+#soil-moisture summary {
+  cursor: pointer;
+}
+#soil-moisture details p {
+  max-width: 110ch;
+}
+.soil-row,
+.soil-controls > div,
+.soil-key,
+#soil-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.soil-row {
+  justify-content: space-between;
+}
+.soil-controls {
+  margin: 16px 0 18px;
+}
+#soil-presets,
+.soil-key {
+  gap: 5px;
+}
+.soil-key i {
+  width: 104px;
+  height: 10px;
+  background: linear-gradient(90deg, #fff2bb, #a9dbb0, #48bbaa, #247ca4, #3c4993, #35205e);
+}
+.soil-key b {
+  width: 12px;
+  height: 10px;
+  background: #0d2125;
+  border: 1px solid #597276;
+  margin-left: 6px;
+}
+#soil-heading {
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 13px;
+}
+#soil-graph {
+  position: relative;
+  height: 375px;
+  margin: 6px 0;
+}
+#soil-graph canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#soil-pointer {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+#soil-read {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 10px;
+}
+#soil-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#soil-legend i {
+  width: 13px;
+  height: 3px;
+}
+#soil-legend b {
+  font-weight: 500;
+  min-width: 4.7em;
+}
+#soil-hint {
+  flex: 1;
+  min-width: 180px;
+}
+@media (max-width: 680px) {
+  #soil-moisture label {
+    flex-direction: column;
+    align-items: start;
+    gap: 3px;
+  }
+  #soil-moisture input,
+  #soil-moisture select,
+  #soil-moisture button {
+    padding: 6px;
+  }
+  .soil-controls > div {
+    gap: 8px;
+  }
+  #soil-legend {
+    gap: 4px 8px;
+  }
+  #soil-graph {
+    height: 345px;
+  }
+  .soil-key i {
+    width: 74px;
+  }
+  #soil-moisture input {
+    max-width: 126px;
+  }
+}
