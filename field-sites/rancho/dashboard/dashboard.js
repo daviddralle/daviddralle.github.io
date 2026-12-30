@@ -157,6 +157,30 @@ function plotProfile(p,map){
 
 const storage={};
 const formatMm=v=>Number.isFinite(v)?v.toFixed(1)+' mm':'—';
+function storageToggle(section,redraw){
+  const button=$(section).querySelector('.delta-toggle');
+  button.onclick=()=>{
+    if(!slots.length)return;
+    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+    cursor(null);
+    redraw();
+  };
+  return ()=>button.getAttribute('aria-pressed')==='true';
+}
+function dryLabel(ref){
+  return (ref.estimated?'Est. dry reference ':'Dry reference ')+formatMm(ref.mm)+' · '+ref.day;
+}
+function exportDelta(profile,g){
+  const ref=RanchoStorage.dry[profile];
+  const columns=profile==='north'?northNest.map(n=>'VWC_'+n.cm+'cm_m3_m3'):
+    g.names.map(depth=>'VWC_'+depth.replace('–','_').replace(' ','')+'_pct');
+  const header=['TIMESTAMP','RECORD',...columns,'total_0_'+ref.cm+'cm_mm','reference_day','reference_mm','reference_estimated','delta_storage_mm'];
+  const data=rows[g.table].map(row=>{
+    const values=g.cols.map(j=>row[j]);
+    return [row[0],row[1],...values,RanchoStorage.total(profile,values),ref.day,ref.mm,Boolean(ref.estimated),RanchoStorage.delta(profile,values)];
+  });
+  saveCsv([header,...data],(profile==='north'?'North_nest':'GroPoint_'+profile)+'_delta_storage');
+}
 function setupStorage(){
   const node=$('panel').content.firstElementChild.cloneNode(true);
   node.id='storage';
@@ -167,7 +191,8 @@ function setupStorage(){
   legend.replaceChildren(reference,change);
   const canvas=node.querySelector('canvas');
   canvas.setAttribute('aria-label','North slope water storage above the shared minimum VWC, 0–60 cm, in millimeters. The 20 cm reading represents the top 20 cm.');
-  Object.assign(storage,{node,value,reference,change,canvas});
+  const isDelta=storageToggle('north-slope',()=>plotStorage(profiles[0]));
+  Object.assign(storage,{node,value,reference,change,canvas,isDelta,originalLabel:canvas.getAttribute('aria-label')});
   canvas.onpointerdown=canvas.onpointermove=e=>{
     if(!storage.chart)return;
     const x=storage.chart.scales.x,px=e.clientX-canvas.getBoundingClientRect().left;
@@ -176,6 +201,7 @@ function setupStorage(){
   canvas.onpointerleave=e=>{if(e.pointerType!=='touch')cursor(null)};
   canvas.onpointercancel=()=>cursor(null);
   node.querySelector('.download').onclick=()=>{
+    if(storage.isDelta())return exportDelta('north',storage.moisture.g);
     const header=['TIMESTAMP','RECORD','VWC_20cm','VWC_40cm','VWC_60cm','reference_VWC','storage_0_60cm_mm'];
     const data=rows[ids.soil].map(row=>{
       const i=(asTime(row[0])-from)/STEP;
@@ -195,41 +221,54 @@ function plotStorage(moisture){
   s.chart?.destroy();s.chart=null;
   s.moisture=moisture;
   s.ref=RanchoStorage.reference(meta.tables[ids.soil].minVWC);
-  s.values=moisture.data.map(v=>RanchoStorage.mm(v,s.ref?.value));
+  const dynamic=s.isDelta(),ref=RanchoStorage.dry.north;
+  s.node.querySelector('h3').textContent=(dynamic?'Δ Storage':'Storage')+' · 0–60 cm';
+  s.canvas.setAttribute('aria-label',dynamic?'North slope Δ Storage, 0–60 cm (mm)':s.originalLabel);
+  s.values=moisture.data.map(v=>dynamic?RanchoStorage.delta('north',v):RanchoStorage.mm(v,s.ref?.value));
   const first=s.values[0],last=s.values.at(-1);
   const delta=first==null||last==null?null:Math.round((last-first)*1e6)/1e6;
   s.change.textContent='Window change '+(delta>0?'+':'')+formatMm(delta);
   s.reference.textContent='Min VWC '+(s.ref?s.ref.value.toFixed(3):'—');
   const note=s.ref?'The shared minimum is '+s.ref.value.toFixed(3)+' m³/m³, first recorded at '+s.ref.cm+' cm on '+s.ref.stamp+' (logger time).':'The reference VWC is unavailable.';
-  s.reference.title=note;
+  if(dynamic)s.reference.textContent=dryLabel(ref);
+  s.reference.title=dynamic?'Median 0–60 cm storage on the dry reference day':note;
   $('storage-ref').textContent=note;
   const empty=s.node.querySelector('.empty');
   empty.hidden=s.values.some(Number.isFinite);
-  empty.textContent=s.ref?'No complete north-slope profiles in this period.':'Waiting for the reference VWC.';
-  s.node.querySelector('.download').disabled=!s.ref||!rows[ids.soil].length;
+  empty.textContent=dynamic||s.ref?'No complete north-slope profiles in this period.':'Waiting for the reference VWC.';
+  s.node.querySelector('.download').disabled=dynamic ? !empty.hidden : !s.ref||!rows[ids.soil].length;
   updateStorage();
   if(!empty.hidden)return;
+  s.chart=storageChart(s.canvas,s.values,dynamic);
+}
+function storageChart(canvas,values,dynamic){
   const color='#a7e5bd';
-  s.chart=new Chart(s.canvas,{
-    type:'line',data:{labels:slots,datasets:[{data:s.values,borderWidth:2,borderColor:color,
+  return new Chart(canvas,{
+    type:'line',data:{labels:slots,datasets:[{data:values,borderWidth:2,borderColor:color,
       backgroundColor:color,spanGaps:false,tension:0,pointRadius:ctx=>{
         const i=ctx.dataIndex;
-        return s.values[i-1]==null&&s.values[i+1]==null?2:0;
+        return values[i]!=null&&values[i-1]==null&&values[i+1]==null?2:0;
       }}]},plugins:[guide],
     options:{animation:false,responsive:true,maintainAspectRatio:false,events:[],
       plugins:{legend:{display:false},tooltip:{enabled:false}},
       scales:{x:timeAxis(),y:{afterFit:axis=>{axis.width=57},grid:{color:'#29434a'},
-        title:{display:true,text:'Storage (mm)',color:'#a6bbc0',padding:0},
+        title:{display:true,text:dynamic?'Δ Storage (mm)':'Storage (mm)',color:'#a6bbc0',padding:0},
         ticks:{color:'#a6bbc0',maxTicksLimit:5}}}
     }
   });
 }
 
+function groGroup(title,table,keys,segments,temperature){
+  const names=RanchoStorage.depthLabels(segments,temperature);
+  keys.sort((a,b)=>Number(a.split('_')[1])-Number(b.split('_')[1]));
+  if(names.length!==keys.length)throw Error('Check depth mapping for '+keys[0]);
+  return group(title,table,keys,names);
+}
 function setupProbe(){
   for(const [prefix,title,count] of [['groMP_','Water content',5],['groTP_','Temperature',7]]){
     const keys=Array.from({length:count},(_,i)=>prefix+(i+1));
-    const g=group(title,ids.probe,keys,keys.map((_,i)=>'Ch '+(i+1)));
-    addPanel('GroPoint P',[g],$('p-plots'));
+    const g=groGroup(title,ids.probe,keys,5,prefix==='groTP_');
+    addPanel('GroPoint P',[g],$('p-plots'),prefix==='groMP_'?'P':null);
   }
   $('gropoint-p').hidden=false;
 }
@@ -237,7 +276,7 @@ function setup(){
   setupProfiles();
   setupStorage();
   document.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='touch'&&!e.target.closest('#profiles canvas'))cursor(null);
+    if(e.pointerType==='touch'&&!e.target.closest('#profiles canvas,.gro-plots canvas'))cursor(null);
   });
   const soil=[],sap=[],stem=[],weather=[];
   const channels='abcdefgh'.split('');
@@ -249,9 +288,9 @@ function setup(){
     const keys=meta.tables[ids.gro].keys.filter(k=>k.startsWith('gro'+type+n+'_'));
     const name='GroPoint '+n;
     const title=type==='M'?'Water content':'Temperature';
-    const g=group(title,ids.gro,keys,keys.map(k=>'Seg. '+k.split('_')[1]));
+    const g=groGroup(title,ids.gro,keys,n===6?6:4,type==='T');
     soil.push({...g,title:name+' · '+title});
-    if(n===7)addPanel(name,[g],$('gro7-plots'));
+    if(n===7)addPanel(name,[g],$('gro7-plots'),type==='M'?'7':null);
   }
   for(const [groups,table,options] of [
     [sap,ids.sap,{TotalSapFlow:'Total flow',Vh_Outer:'Heat velocity · outer',Vh_Inner:'Heat velocity · inner',Alpha_Outer:'Alpha · outer',Alpha_Inner:'Alpha · inner',Beta_Outer:'Beta · outer',Beta_Inner:'Beta · inner',Tmax_Outer:'Tmax · outer',Tmax_Inner:'Tmax · inner'}],
@@ -277,7 +316,7 @@ function setup(){
   }
   $('program').textContent='CR1000X · '+meta.program+' · Program signature '+meta.signature;
 }
-function addPanel(name,groups,container){
+function addPanel(name,groups,container,profile=null){
   const node=$('panel').content.firstElementChild.cloneNode(true);
   const p={name,node,groups,g:groups[0],canvas:node.querySelector('canvas'),hidden:new Set()};
   const select=node.querySelector('select');
@@ -291,8 +330,12 @@ function addPanel(name,groups,container){
     groups.forEach((g,i)=>select.add(new Option(title(g),i)));
     select.onchange=()=>{p.g=groups[select.selectedIndex];p.hidden.clear();plot(p)};
   }
-  node.querySelector('.download').onclick=()=>download(p.g.table,p.g.cols);
-  p.canvas.onpointermove=e=>{
+  if(profile){
+    p.profile=profile;
+    p.isDelta=storageToggle('gropoint-'+profile.toLowerCase(),()=>plot(p));
+  }
+  node.querySelector('.download').onclick=()=>p.isDelta?.()?exportDelta(profile,p.g):download(p.g.table,p.g.cols);
+  p.canvas.onpointerdown=p.canvas.onpointermove=e=>{
     if(!p.chart)return;
     const i=p.chart.scales.x.getValueForPixel(e.clientX-p.canvas.getBoundingClientRect().left);
     if(i>=0&&i<slots.length)cursor(i);
@@ -350,6 +393,12 @@ function downloadRain(){
 }
 function updateLegend(p){
   const i=selectedAt??p.last;
+  if(p.isDelta?.()){
+    p.readout.textContent=formatMm(p.values[i]);
+    p.node.querySelector('.bottom span').textContent=(i<0?'No records':label(slots[i]))+
+      (selectedAt===null?' · '+p.coverage:'');
+    return;
+  }
   p.buttons.forEach((b,k)=>{
     const val=p.datasets[k].data[i];
     if(p.g.table===ids.probe||p.g.table===ids.gro){
@@ -383,11 +432,38 @@ function timeAxis(){
   return {grid:{display:false},ticks:{color:'#a6bbc0',autoSkipPadding:18,maxRotation:0,maxTicksLimit:7,
           callback:function(i){const t=slots[i];return short?(slots.length<=48?time(t):day(t)+' '+time(t)):day(t)}}};
 }
+function plotDelta(p,map){
+  const ref=RanchoStorage.dry[p.profile],node=p.node;
+  p.values=slots.map(t=>{
+    const row=map.get(t);
+    return row?RanchoStorage.delta(p.profile,p.g.cols.map(j=>row[j])):null;
+  });
+  const valid=p.values.filter(Number.isFinite).length;
+  p.coverage=valid+' of '+expectedRows(p.g.table)+' complete profiles';
+  const title='Δ Storage · 0–'+ref.cm+' cm';
+  node.querySelector('h2').textContent=title;
+  p.canvas.setAttribute('aria-label',p.name+' · '+title+' (mm)');
+  const legend=node.querySelector('.legend');
+  legend.classList.add('delta-key');
+  p.readout=el('strong');
+  legend.replaceChildren(p.readout,el('span',dryLabel(ref)));
+  const empty=node.querySelector('.empty');
+  empty.hidden=valid>0;
+  empty.textContent=expectedRows(p.g.table)?'No complete profiles in this period.':'Before the first GroPoint P reading.';
+  node.querySelector('.download').disabled=!valid;
+  updateLegend(p);
+  if(valid)p.chart=storageChart(p.canvas,p.values,true);
+}
 function plot(p){
   p.chart?.destroy(); p.chart=null;
   const g=p.g, section=p.node;
   const points=rows[g.table], map=new Map(points.map(r=>[asTime(r[0]),r]));
   p.last=points.length?slots.indexOf(asTime(points.at(-1)[0])):-1;
+  if(p.isDelta?.())return plotDelta(p,map);
+  if(p.profile){
+    section.querySelector('h2').textContent=g.title+' ('+g.unit+')';
+    section.querySelector('.legend').classList.remove('delta-key');
+  }
   // The shared GroPoint table can contain a row even when this probe was silent.
   p.coverage=g.table===ids.gro
     ? points.filter(r=>g.cols.some(col=>r[col]!=null)).length+' of '+expectedRows(g.table)+' intervals with data'
@@ -423,7 +499,7 @@ function plot(p){
   });
   function showEmpty(){
     empty.hidden=p.datasets.some((d,i)=>d.exists&&!p.hidden.has(i));
-    empty.textContent=!expectedRows(g.table)?'Before the first GroPoint P reading.':!points.length?'No rows in this period.':p.datasets.some(d=>d.exists)?'Select a channel below to show it.':'The logger stored rows but no valid values for this measurement.';
+    empty.textContent=!expectedRows(g.table)?'Before the first GroPoint P reading.':!points.length?'No rows in this period.':p.datasets.some(d=>d.exists)?'Select a series below to show it.':'The logger stored rows but no valid values for this measurement.';
   }
   updateLegend(p);showEmpty();
   section.querySelector('.download').disabled=isRain?p.last<0:!points.length;
@@ -453,15 +529,27 @@ function saveCsv(data,name){
   link.download='Rancho_'+name+'_'+iso(from)+'_'+iso(through)+'.csv';
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
 }
+function depthLabel(key){
+  const gro=/^gro([MT])([6789P])_(\d+)(?:_Avg)?$/.exec(key);
+  if(gro){
+    const segments=gro[2]==='6'?6:gro[2]==='P'?5:4;
+    return RanchoStorage.depthLabels(segments,gro[1]==='T')[Number(gro[3])-1];
+  }
+  const soil=/^(?:VWC|EC|SoilT|P|PA|VR)_(\d+)_Avg$/.exec(key);
+  if(!soil)return '';
+  const id=Number(soil[1]),probe=northNest.find(n=>n.id===id);
+  return probe?'N '+probe.cm+' cm':({3:'S hollow 17 cm',4:'S slope 20 cm'}[id]??'');
+}
 function showFields(){
   const table=$('table').value;
   if(!rows[table])return;
   const m=meta.tables[table], data=rows[table], q=$('find').value.trim().toLowerCase();
   const body=$('values');body.replaceChildren();
   m.keys.forEach((k,j)=>{
-    if(!k.toLowerCase().includes(q))return;
+    const depth=depthLabel(k),field=depth?depth+' · '+k:k;
+    if(!field.toLowerCase().includes(q))return;
     const valid=data.filter(r=>r[j+2]!=null), tr=el('tr');
-    for(const v of [k,unit(m.units[j]),fmt(data.at(-1)?.[j+2]),valid.at(-1)?.[0]??'—',valid.length+' / '+data.length])tr.append(el('td',v));
+    for(const v of [field,unit(m.units[j]),fmt(data.at(-1)?.[j+2]),valid.at(-1)?.[0]??'—',valid.length+' / '+data.length])tr.append(el('td',v));
     body.append(tr);
   });
 }
@@ -507,7 +595,7 @@ function metrics(){
     const solar=series('SlrW_Max');
     if(solar.length>=24&&solar.every(v=>v===0))warnings.push('Solar radiation is zero throughout the available record in this window.');
     const missing=(table,keys)=>keys.filter(key=>rows[table].length&&rows[table].every(r=>r[meta.tables[table].keys.indexOf(key)+2]==null));
-    const soil=missing(ids.soil,meta.tables[ids.soil].keys.filter(k=>k.startsWith('VWC_'))).map(k=>k.split('_')[1]);
+    const soil=missing(ids.soil,meta.tables[ids.soil].keys.filter(k=>k.startsWith('VWC_'))).map(depthLabel);
     const sap=missing(ids.sap,meta.tables[ids.sap].keys.filter(k=>k.startsWith('TotalSapFlow_'))).map(k=>k.at(-1).toUpperCase());
     const gro=rows[ids.gro].length&&rows[ids.gro].every(r=>r.slice(2).every(v=>v==null));
     const gaps=[soil.length?'CS650 '+soil.join(', '):'',sap.length?'sap flow '+sap.join(', '):'',gro?'GroPoint 6–9':''].filter(Boolean);
@@ -518,7 +606,11 @@ function metrics(){
     if(expectedRows(ids.probe)&&!data.length)notes.push('No GroPoint P records in this period.');
     if(data.length){
       const keys=meta.tables[ids.probe].keys;
-      const missing=keys.filter((k,i)=>data.every(r=>r[i+2]==null));
+      const missing=keys.flatMap((k,i)=>{
+        if(!data.every(r=>r[i+2]==null))return [];
+        const temp=k.startsWith('groTP_');
+        return [(temp?'temperature ':'water content ')+depthLabel(k)];
+      });
       if(missing.length)notes.push('No readings for '+missing.join(', ')+'.');
     }
     $('p-note').textContent=notes.join(' ');
@@ -601,7 +693,7 @@ async function load(refresh=false){
     const soilRows=new Map(rows[ids.soil].map(r=>[asTime(r[0]),r]));
     profiles.forEach(p=>plotProfile(p,soilRows));
     plotStorage(profiles[0]);
-    if(id===1&&['#gropoint-p','#gropoint-7'].includes(location.hash))$(location.hash.slice(1)).scrollIntoView();
+    if(id===1&&['#north-slope','#gropoint-p','#gropoint-7'].includes(location.hash))$(location.hash.slice(1)).scrollIntoView();
   }catch(e){
     if(id===loadId){
       $('error').hidden=false;

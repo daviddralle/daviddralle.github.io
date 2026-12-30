@@ -19,3 +19,21 @@ assert.equal(mm([.1,.1,.2],.1),10);
 for(const v of [null,undefined,[],[.2,.3],[.2,null,.3],[NaN,.4,.2],[.2,.3,Infinity]])assert.equal(mm(v,.1),null);
 assert.equal(mm([.2,.2,.2],null),null);
 console.log('Rancho nest reference, depth integration and missing observations passed.');
+
+const {depthLabels,delta,total}=require('../../field-sites/rancho/dashboard/storage.js');
+assert.deepEqual(depthLabels(4),['0–15 cm','15–30 cm','30–45 cm','45–60 cm']);
+assert.deepEqual(depthLabels(5,true),[3.5,10,20,30,45,60,75].map(z=>z+' cm'));
+assert.equal(depthLabels(6,true)[4],'40 cm');
+assert.equal(depthLabels(6,true).length,9);
+assert.equal(total('north',[.469,.438,.324]),260.7);
+assert.equal(delta('north',[.469,.438,.324]),145.6);
+assert.equal(delta('7',[46.1,49.2,54.5,56.9]),175.95);
+assert.equal(delta('P',[28.3,31.8,29.7,8.6,25.6]),122.325);
+assert.equal(delta('P',[10.3,13.7,12.2,0,6.2]),-.075);
+assert.equal(total('7',[20,20,20,20]),120);
+assert.equal(total('P',[20,20,20,20,20]),150);
+for(const bad of [null,undefined,[],[10,10,10,10],[10,10,10,null,10],[10,10,10,NaN,10]]){
+  assert.equal(delta('P',bad),null);
+}
+assert.equal(delta('north',[null,.3,.2]),null);
+assert.equal(delta('7',[0,null,0,0]),null);

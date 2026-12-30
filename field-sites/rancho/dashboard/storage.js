@@ -22,6 +22,32 @@ const RanchoStorage=(()=>{
     }
     return Math.round(sum*1e6)/1e6;
   }
-  return {nest,reference,mm};
+  // Nominal positions from the GroPoint Profile specification, by segment count.
+  const thermistors={
+    4:[3.5,10,20,30,45,60],5:[3.5,10,20,30,45,60,75],
+    6:[3.5,10,20,30,40,45,60,75,90]
+  };
+  function depthLabels(segments,temperature=false){
+    if(!thermistors[segments])throw Error('Unknown GroPoint profile length');
+    if(temperature)return thermistors[segments].map(cm=>cm+' cm');
+    return Array.from({length:segments},(_,i)=>15*i+'–'+15*(i+1)+' cm');
+  }
+  // Fixed daily medians from complete days. Never re-zero at the viewport edge.
+  const dry={
+    north:{cm:60,day:'2025-10-13',mm:115.1},
+    7:{cm:60,day:'2025-10-13',mm:134.1},
+    P:{cm:75,day:'2026-12-24',mm:63.675,estimated:true}
+  };
+  function total(profile,values){
+    if(profile==='north')return mm(values,0);
+    const depth=dry[profile]?.cm;
+    if(!depth||values?.length!==depth/15||!values.every(Number.isFinite))return null;
+    return Math.round(values.reduce((sum,pct)=>sum+1.5*pct,0)*1e6)/1e6;
+  }
+  function delta(profile,values){
+    const water=total(profile,values);
+    return water==null?null:Math.round((water-dry[profile].mm)*1e6)/1e6;
+  }
+  return {nest,reference,mm,depthLabels,dry,total,delta};
 })();
 if(typeof module!=='undefined')module.exports=RanchoStorage;

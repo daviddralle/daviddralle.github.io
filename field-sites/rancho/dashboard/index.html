@@ -8,10 +8,10 @@
   <meta name="description" content="Half-hourly soil, sap flow, stem water, weather and battery observations from the Campbell station at Rancho Venada.">
   <link rel="icon" href="../rancho-logo.svg">
   <link rel="stylesheet" href="../rancho.css?v=2141db7f2eeb">
-  <link rel="stylesheet" href="dashboard.css?v=5">
+  <link rel="stylesheet" href="dashboard.css?v=6">
   <script defer src="../../sfpuc/dashboard/vendor/chart.umd.min.js"></script>
-  <script defer src="storage.js?v=2"></script>
-  <script defer src="dashboard.js?v=8"></script>
+  <script defer src="storage.js?v=3"></script>
+  <script defer src="dashboard.js?v=9"></script>
 </head>
 <body>
 <nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="../">Weather</a><a href="./" aria-current="page">Data</a><a href="../atlas/">Field Atlas</a></div></nav>
@@ -37,17 +37,19 @@
   </section>
   <div id="rain-note" hidden><span id="rain-source"></span> <button id="rain-download" class="download">Rain CSV ↓</button></div>
   <p id="issue" hidden></p>
-  <section aria-labelledby="nest-title">
+  <section id="north-slope" aria-labelledby="nest-title">
     <div class="nest-heading">
       <h2 id="nest-title">North slope · CS650 nest</h2>
       <span>Measured at 20, 40 and 60 cm · Storage uses the 20 cm reading for 0–20 cm</span>
+      <button type="button" class="delta-toggle" aria-pressed="false" aria-label="North slope Δ Storage">Δ Storage</button>
     </div>
     <div id="profiles"></div>
   </section>
   <section class="gro-section" id="gropoint-p" aria-labelledby="p-title" hidden>
     <div class="nest-heading">
       <h2 id="p-title">GroPoint P</h2>
-      <span>Channel order as recorded · Depths unverified · First reading Dec 23, 2026 at 15:00</span>
+      <span>0–75 cm nominal depth · First reading Dec 23, 2026 at 15:00</span>
+      <button type="button" class="delta-toggle" aria-pressed="false" aria-label="GroPoint P Δ Storage">Δ Storage</button>
     </div>
     <p class="warning" id="p-note" hidden></p>
     <div class="gro-plots" id="p-plots"></div>
@@ -55,7 +57,8 @@
   <section class="gro-section" id="gropoint-7" aria-labelledby="gro7-title">
     <div class="nest-heading">
       <h2 id="gro7-title">GroPoint 7</h2>
-      <span>Half-hour averages · Segment order as recorded · Depths unverified</span>
+      <span>0–60 cm nominal depth · Half-hour averages</span>
+      <button type="button" class="delta-toggle" aria-pressed="false" aria-label="GroPoint 7 Δ Storage">Δ Storage</button>
     </div>
     <div class="gro-plots" id="gro7-plots"></div>
   </section>
@@ -83,9 +86,11 @@
       <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. For GroPoint P, the count starts at its first record. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. The logger table downloads and coverage counts retain the original Campbell records.</p>
       <p>The August 2021 installation notes place CS650 probes 1, 2 and 5 under the north-slope trees at 20, 40 and 60 cm. The probes run roughly parallel to the slope. Probe 3 is in the south hollow at 17 cm and probe 4 is on the south slope at 20 cm. Both are excluded from the north profile.</p>
       <p>Each colored column represents one half-hour record. The profile varies linearly between neighboring measurements at that time. Blank bands indicate missing readings. Colors span the selected period’s range, rounded outward. The numbers below the profiles are measured values.</p>
-      <p><strong>North-slope storage</strong> estimates water stored above a common reference VWC from the surface to 60 cm. The reference is the lowest VWC at any of the three depths in the full dashboard record since November 23, 2026. It stays the same across date selections and updates if a drier reading arrives. <span id="storage-ref"></span></p>
+      <p><strong>North-slope storage with Δ Storage off</strong> estimates water stored above a common reference VWC from the surface to 60 cm. The reference is the lowest VWC at any of the three depths in the full dashboard record since November 23, 2026. It stays the same across date selections and updates if a drier reading arrives. <span id="storage-ref"></span></p>
       <p>We assume uniform water content from the surface to 20 cm using the 20 cm reading, then interpolate linearly between probes down to 60 cm. With VWC in m³/m³, storage in mm equals 100 × (3θ₂₀ + 2θ₄₀ + θ₆₀ − 6θₘᵢₙ). We omit intervals missing any probe. Window change compares the two endpoints and requires both. The storage CSV includes the three measured values, reference VWC and calculated storage.</p>
-      <p>GroPoint P records water content (%) on five channels and temperature (°C) on seven. GroPoint 7 reports half-hour averages for four water content and six temperature channels. Matching channel numbers do not establish matching depths. Tree identities and GroPoint installation depths are unverified. Stem temperature and diagnostic tables are declared but unused in this program.</p>
+      <p><strong>GroPoint depths.</strong> Water content represents 15 cm layers. Temperatures are point readings. Labels use <a href="https://www.gropoint.com/products/soil-sensors/gropoint-profile">GroPoint Profile specifications</a> measured from the top of the sensing area. Field burial offsets are unverified. Hover over a depth to see its original logger field. Raw CSVs retain those fields.</p>
+      <p><strong>Δ Storage</strong> shows how much more or less water the whole profile holds than on a dry reference day. The north slope uses the surface-to-60 cm integration above. GroPoint totals sum the water content of each layer in percent multiplied by 1.5 mm per percentage point. Missing layers leave a gap. Recorded zeros and negative changes are retained.</p>
+      <p>Each reference is the lowest daily median total among complete days with 48 half-hour profiles checked through December 30, 2026. The north slope (115.1 mm) and GroPoint 7 (134.1 mm) use October 13, 2025 from the 2025–26 Campbell archive. GroPoint P uses December 24, 2026 (63.675 mm), its first full day. This provisional estimate includes a zero at 45–60 cm and may reflect installation conditions. References stay fixed across time windows. The Δ Storage CSV contains the profile readings, total, reference and difference in mm.</p>
       <p>The <a href="../">weather dashboard</a> uses a separate Ambient Weather station for its recent observations. The rain plot, total and rain CSV use that gauge where Campbell records are missing from December 27, 2026 at 19:30 through December 29 at 11:00 PST. Gold bars mark Ambient rain. Each <a href="data/ambient-rain-2026-12.json">half-hour amount</a> sums six five-minute changes in the Ambient water-year counter, converted to millimeters. Times mark interval ends. Rain CSV rows identify the source. Review the solar radiation record before using it.</p>
       <p id="program"></p>
     </details>

@@ -136,3 +136,18 @@ details p {max-width:100ch;margin-bottom:10px;line-height:1.6}
 
 .gro-section {margin-bottom:12px;scroll-margin-top:12px}
 #p-note {font-size:12px;margin-bottom:8px}
+
+.delta-toggle {display:inline-flex;gap:7px;align-items:center;padding:4px 9px;border-radius:5px;border-color:#507673;color:#bde4df;min-height:30px}
+.delta-toggle::before {content:"";width:21px;height:12px;border-radius:9px;background:radial-gradient(circle at 6px center,#b7cacd 4px,transparent 4.5px),#38545b}
+.delta-toggle[aria-pressed=true] {background:#23493f;border-color:#7fceb1;color:#c0f5d7}
+.delta-toggle[aria-pressed=true]::before {background:radial-gradient(circle at 15px center,#163637 4px,transparent 4.5px),#a7e5bd}
+.delta-toggle:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.nest-heading .delta-toggle {margin-left:auto;align-self:center}
+.nest-heading h2 {white-space:nowrap}
+.delta-key {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;color:var(--muted);font-size:12px;padding:7px 0}
+.delta-key strong {color:#a7e5bd;font-size:15px;font-weight:500}
+.gro-plots canvas {touch-action:pan-y}
+@media(max-width:799px){
+  .nest-heading {align-items:center;gap:5px 8px}
+  .nest-heading>span {order:2;flex-basis:100%}
+}
