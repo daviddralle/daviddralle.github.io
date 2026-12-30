@@ -15,8 +15,8 @@ The archive targets a 15-minute interval. GitHub Actions checks at minutes
 07, 22, 37 and 52. It skips publications less than ten minutes apart and
 avoids minutes 18 through 21 to give pi5 priority at minute 20. If the Pi
 is offline, the check at minute 22 covers its slot. Scheduled runs can be
-delayed. Manual dispatch bypasses the timing checks. A Pi push triggers Pages
-directly and the workflow requests a Pages build after it publishes new data.
+delayed. Manual dispatch bypasses the timing checks. After pushing, the workflow
+requests a Pages build only if GitHub has not already started one.
 
 A visible dashboard checks the manifest every minute and when the tab becomes
 visible. It reloads the series when the publication time changes. The status

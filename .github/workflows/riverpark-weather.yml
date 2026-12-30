@@ -58,8 +58,20 @@ jobs:
             git rebase --onto FETCH_HEAD HEAD^
           done
           exit 1
-      - name: Build GitHub Pages
+      - name: Request a Pages build only if the push did not trigger one
         if: steps.commit.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        run: |
+          sleep 10
+          head=$(git rev-parse HEAD)
+          if [[ "$(git ls-remote origin refs/heads/master | cut -f1)" != "$head" ]]; then
+            echo "A newer push already includes these observations."
+            exit 0
+          fi
+          built=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit')
+          if [[ "$built" == "$head" ]]; then
+            echo "Pages build already requested for $head."
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
