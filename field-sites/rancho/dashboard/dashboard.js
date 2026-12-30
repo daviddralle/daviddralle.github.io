@@ -161,12 +161,12 @@ function setupStorage(){
   const node=$('panel').content.firstElementChild.cloneNode(true);
   node.id='storage';
   const value=el('strong'),reference=el('span'),change=el('span');
-  node.querySelector('.heading').replaceChildren(el('h3','Storage · 20–60 cm'),value);
+  node.querySelector('.heading').replaceChildren(el('h3','Storage · 0–60 cm'),value);
   const legend=node.querySelector('.legend');
   legend.className='readings';
   legend.replaceChildren(reference,change);
   const canvas=node.querySelector('canvas');
-  canvas.setAttribute('aria-label','North slope water storage above the shared minimum VWC, 20–60 cm, in millimeters');
+  canvas.setAttribute('aria-label','North slope water storage above the shared minimum VWC, 0–60 cm, in millimeters. The 20 cm reading represents the top 20 cm.');
   Object.assign(storage,{node,value,reference,change,canvas});
   canvas.onpointerdown=canvas.onpointermove=e=>{
     if(!storage.chart)return;
@@ -176,7 +176,7 @@ function setupStorage(){
   canvas.onpointerleave=e=>{if(e.pointerType!=='touch')cursor(null)};
   canvas.onpointercancel=()=>cursor(null);
   node.querySelector('.download').onclick=()=>{
-    const header=['TIMESTAMP','RECORD','VWC_20cm','VWC_40cm','VWC_60cm','reference_VWC','storage_20_60cm_mm'];
+    const header=['TIMESTAMP','RECORD','VWC_20cm','VWC_40cm','VWC_60cm','reference_VWC','storage_0_60cm_mm'];
     const data=rows[ids.soil].map(row=>{
       const i=(asTime(row[0])-from)/STEP;
       return [row[0],row[1],...storage.moisture.data[i],storage.ref?.value,storage.values[i]];

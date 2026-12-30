@@ -12,10 +12,10 @@ const RanchoStorage=(()=>{
     return ref;
   }
 
-  // Integrate the piecewise linear moisture profile only between measured depths.
+  // Hold the shallowest VWC constant to the surface, then integrate linearly to the last probe.
   function mm(values,baseline){
     if(!Number.isFinite(baseline)||values?.length!==nest.length||!values.every(Number.isFinite))return null;
-    let sum=0;
+    let sum=nest[0].cm*10*(values[0]-baseline);
     for(let i=1;i<nest.length;i++){
       const thickness=(nest[i].cm-nest[i-1].cm)*10;
       sum+=thickness*((values[i-1]+values[i])/2-baseline);
