@@ -1290,7 +1290,8 @@
 ["2026-12-29 20:30:00",219,13.18,7.427,0.0,0.0,0.0,0.0,7.348,7.538,7.316,100.0,92.3,2.687,5.0,0.966,177.9,0.0,962.3617553710938],
 ["2026-12-29 21:00:00",220,13.18,7.306,0.0,0.0,0.0,0.0,8.24,8.89,7.604,90.4,77.62,5.435,7.183,3.008,159.8,0.0,962.2105102539062],
 ["2026-12-29 21:30:00",221,13.19,7.685,0.0,0.0,0.0,0.0,8.46,8.67,8.31,84.9,81.1,6.139,7.641,5.328,140.8,0.0,962.7246704101562],
-["2026-12-29 22:00:00",222,13.19,8.09,0.0,0.0,0.0,0.0,8.8,9.11,8.63,84.4,82.2,5.527,7.303,3.189,168.4,0.0,963.22021484375]
+["2026-12-29 22:00:00",222,13.19,8.09,0.0,0.0,0.0,0.0,8.8,9.11,8.63,84.4,82.2,5.527,7.303,3.189,168.4,0.0,963.22021484375],
+["2026-12-29 22:30:00",223,13.18,8.58,0.0,0.0,0.0,0.0,8.99,9.25,8.73,85.2,81.9,4.456,6.487,2.541,190.4,0.0,963.5833740234375]
 ],
 "SoilMoisture":[
 ["2026-12-01 09:00:00",9428,0.436,0.325,12.96,28.94,3.812,1.944,0.305,0.192,14.01,16.99,3.198,1.567,null,null,null,null,null,null,null,null,null,null,null,null,0.127,0.048,14.74,7.054,2.41,1.139],
@@ -2583,7 +2584,8 @@
 ["2026-12-29 20:30:00",219,0.479,0.311,9.51,34.82,4.007,1.904,0.451,0.253,10.45,30.91,3.828,1.751,null,null,null,null,null,null,null,null,null,null,null,null,0.306,0.174,11.6,17.06,3.204,1.503],
 ["2026-12-29 21:00:00",220,0.475,0.31,9.51,34.33,3.99,1.899,0.449,0.253,10.42,30.6,3.817,1.751,null,null,null,null,null,null,null,null,null,null,null,null,0.312,0.175,11.59,17.46,3.226,1.505],
 ["2026-12-29 21:30:00",221,0.472,0.309,9.48,33.91,3.975,1.896,0.447,0.252,10.46,30.34,3.807,1.747,null,null,null,null,null,null,null,null,null,null,null,null,0.314,0.179,11.59,17.59,3.236,1.519],
-["2026-12-29 22:00:00",222,0.47,0.308,9.48,33.59,3.964,1.893,0.445,0.252,10.45,30.12,3.799,1.747,null,null,null,null,null,null,null,null,null,null,null,null,0.315,0.181,11.6,17.7,3.243,1.523]
+["2026-12-29 22:00:00",222,0.47,0.308,9.48,33.59,3.964,1.893,0.445,0.252,10.45,30.12,3.799,1.747,null,null,null,null,null,null,null,null,null,null,null,null,0.315,0.181,11.6,17.7,3.243,1.523],
+["2026-12-29 22:30:00",223,0.469,0.307,9.46,33.34,3.955,1.89,0.444,0.251,10.5,29.93,3.791,1.743,null,null,null,null,null,null,null,null,null,null,null,null,0.316,0.181,11.58,17.77,3.246,1.523]
 ],
 "GropointTable":[
 ["2026-12-01 09:00:00",9428,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
@@ -3876,7 +3878,8 @@
 ["2026-12-29 20:30:00",219,null,null,null,null,null,null,47.1,50.6,56.2,57.5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,9.8,10.1,10.8,11.0,11.3,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2026-12-29 21:00:00",220,null,null,null,null,null,null,46.5,50.2,55.9,57.5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,9.8,10.1,10.8,11.0,11.3,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2026-12-29 21:30:00",221,null,null,null,null,null,null,46.1,50.0,55.7,57.5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,9.8,10.1,10.8,11.0,11.3,null,null,null,null,null,null,null,null,null,null,null,null],
-["2026-12-29 22:00:00",222,null,null,null,null,null,null,45.8,49.8,55.5,57.4,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,9.8,10.1,10.8,11.0,11.3,null,null,null,null,null,null,null,null,null,null,null,null]
+["2026-12-29 22:00:00",222,null,null,null,null,null,null,45.8,49.8,55.5,57.4,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,9.8,10.1,10.8,11.0,11.3,null,null,null,null,null,null,null,null,null,null,null,null],
+["2026-12-29 22:30:00",223,null,null,null,null,null,null,45.7,49.6,55.2,57.2,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,9.8,10.1,11.0,10.8,11.3,null,null,null,null,null,null,null,null,null,null,null,null]
 ],
 "Sap_Flow_Data":[
 ["2026-12-01 09:00:00",7402,0.04399999976158142,0.49000000953674316,0.75,0.04326999932527542,0.06644000113010406,0.04106000065803528,0.08476000279188156,50.768001556396484,46.34199905395508,0.04600000008940697,0.30000001192092896,1.059999942779541,0.02653999999165535,0.09423000365495682,0.065700002014637,0.1488800048828125,46.88399887084961,43.875999450683594,0.1120000034570694,1.6299999952316284,3.799999952316284,0.13449999690055847,0.3136399984359741,0.15411999821662903,0.3078500032424927,99.65899658203125,78.33799743652344,-0.017999999225139618,-0.5799999833106995,-0.20000000298023224,-0.049890000373125076,-0.018069999292492867,-0.0471699982881546,-0.004389999900013208,96.3499984741211,85.4530029296875,-0.05000000074505806,-0.7300000190734863,-1.6699999570846558,-0.06266999989748001,-0.1401900053024292,-0.023930000141263008,-0.11728999763727188,94.18099975585938,84.70500183105469,-0.020999999716877937,-0.5600000023841858,-0.3499999940395355,-0.04881000146269798,-0.03133000060915947,-0.04659000039100647,-0.03525000065565109,90.09500122070312,79.5790023803711,null,null,null,null,null,null,null,null,null,0.007000000216066837,0.0,0.38999998569488525,0.0,0.03294000029563904,0.01056000031530857,0.032260000705718994,95.77300262451172,82.5270004272461],
@@ -5167,7 +5170,8 @@
 ["2026-12-29 20:30:00",217,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2026-12-29 21:00:00",218,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2026-12-29 21:30:00",219,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-["2026-12-29 22:00:00",220,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+["2026-12-29 22:00:00",220,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+["2026-12-29 22:30:00",221,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
 ],
 "Stem_Water_Data":[
 ["2026-12-01 09:00:00",7402,43.25,56.630001068115234,2649.0,3209.0,425.5150146484375,3.002000093460083,42.5099983215332,49.20000076293945,2618.0,2898.0,429.0639953613281,3.002000093460083,23.5,22.280000686645508,1823.0,1772.0,347.0539855957031,3.0139999389648438,38.31999969482422,38.31999969482422,2443.0,2443.0,344.27301025390625,3.003000020980835,31.100000381469727,34.400001525878906,2141.0,2279.0,328.197998046875,3.007999897003174,31.170000076293945,33.0099983215332,2144.0,2221.0,306.19000244140625,3.015000104904175,null,null,null,null,null,null,36.88999938964844,37.16999816894531,2383.0,2395.0,279.83599853515625,3.006999969482422],
@@ -6458,7 +6462,8 @@
 ["2026-12-29 20:30:00",217,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2026-12-29 21:00:00",218,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2026-12-29 21:30:00",219,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-["2026-12-29 22:00:00",220,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+["2026-12-29 22:00:00",220,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+["2026-12-29 22:30:00",221,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
 ],
 "GroPointP":[
 ["2026-12-23 15:00:00",0,10.9,13.7,11.9,0.0,6.3,10.6,10.0,10.0,10.3,12.6,14.0,15.6],
@@ -6683,6 +6688,7 @@
 ["2026-12-29 20:30:00",219,28.7,33.3,32.1,8.9,21.5,7.8,8.3,9.4,10.6,12.1,13.3,15.3],
 ["2026-12-29 21:00:00",220,28.3,33.0,31.7,8.9,23.1,7.6,8.3,9.4,10.5,12.1,13.3,15.3],
 ["2026-12-29 21:30:00",221,28.0,32.7,31.4,8.8,24.0,7.6,8.3,9.3,10.5,12.1,13.3,15.1],
-["2026-12-29 22:00:00",222,27.8,32.5,31.1,8.8,24.5,7.6,8.1,9.3,10.5,12.1,13.3,15.1]
+["2026-12-29 22:00:00",222,27.8,32.5,31.1,8.8,24.5,7.6,8.1,9.3,10.5,12.1,13.3,15.1],
+["2026-12-29 22:30:00",223,27.6,32.2,30.8,8.7,24.8,7.9,8.1,9.3,10.5,12.1,13.1,15.1]
 ]
 }
