@@ -11,19 +11,20 @@ increments remain null, and incomplete daily totals are marked in the UI.
 
 Update: `python3 scripts/riverpark/update.py`. Explicit backfill:
 `python3 scripts/riverpark/update.py --start YYYY-MM-DD`.
-The archive targets a 15-minute interval. GitHub Actions checks at minutes
-07, 22, 37 and 52. It skips publications less than ten minutes apart and
-avoids minutes 18 through 21 to give pi5 priority at minute 20. If the Pi
-is offline, the check at minute 22 covers its slot. Scheduled runs can be
-delayed. Manual dispatch bypasses the timing checks. After pushing, the workflow
-requests a Pages build only if GitHub has not already started one.
+The Pi publishes every 15 minutes at minutes 05, 20, 35 and 50.
+GitHub Actions checks at minutes 07, 22, 37 and 52 as a backup. It skips
+updates if the archive was refreshed in the last ten minutes or if a Pi
+run is due within two minutes or started in the last minute. Scheduled
+checks can be delayed. Manual dispatch bypasses the timing checks. After
+pushing, the workflow requests a Pages build only if GitHub has not already
+started one.
 
 A visible dashboard checks the manifest every minute and when the tab becomes
 visible. It reloads the series when the publication time changes. The status
 shows a delay when the latest reading is more than 30 minutes old.
 
 Pi entry point: `/home/daviddralle/daviddralle.github.io/scripts/riverpark/run_update.sh`.
-Crontab: `20 * * * * /bin/bash /home/daviddralle/daviddralle.github.io/scripts/riverpark/run_update.sh >> /home/daviddralle/logs/riverpark/update.log 2>&1`.
+Crontab: `5,20,35,50 * * * * /bin/bash /home/daviddralle/daviddralle.github.io/scripts/riverpark/run_update.sh >> /home/daviddralle/logs/riverpark/update.log 2>&1`.
 The runner shares `/home/daviddralle/.local/state/hydroeco-automation.lock` with
 the other website jobs. It stages and validates new data before publishing,
 retains the full archive, and retries publication after concurrent remote pushes.

@@ -1,6 +1,6 @@
 name: Update River Park weather
 on:
-  # Leave room for the Pi's :20 run. Check the actual archive age at startup.
+  # Allow two minutes for each Pi run before checking archive freshness.
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
@@ -41,8 +41,9 @@ jobs:
           git commit -m 'Update River Park weather observations'
           for attempt in 1 2 3; do
             # A slow fetch can finish inside the Pi's window.
-            if [[ "$GITHUB_EVENT_NAME" == schedule && "$(date -u +%M)" =~ ^(18|19|20|21)$ ]]; then
-              echo "Leaving the next update to the Pi or the :22 check."
+            minute=$((10#$(date -u +%M) % 15))
+            if [[ "$GITHUB_EVENT_NAME" == schedule ]] && (( minute >= 3 && minute <= 6 )); then
+              echo "Leaving the next update to the Pi or the next scheduled check."
               exit 0
             fi
             if git push origin HEAD:master; then

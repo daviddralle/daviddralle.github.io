@@ -124,7 +124,7 @@ def summarize(rows):
 def scheduled_update_due(previous, now):
     # GitHub can delay jobs. Avoid a second build after the Pi or a late run.
     age = now - datetime.fromisoformat(previous['updated'])
-    return age >= timedelta(minutes=10) and not 18 <= now.minute <= 21
+    return age >= timedelta(minutes=10) and not 3 <= now.minute % 15 <= 6
 
 
 def main():

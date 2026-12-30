@@ -16,6 +16,9 @@ class ScheduleTests(unittest.TestCase):
         self.assertFalse(due(22, 20))  # Pi succeeded
         self.assertTrue(due(22, 7))    # Pi offline
         self.assertFalse(due(19, 5))   # delayed job near the Pi run
+        self.assertFalse(due(34, 20))  # 35 past the hour belongs to the Pi
+        self.assertFalse(due(51, 35))  # allow the 50-minute run to finish
+        self.assertTrue(due(52, 35))   # fallback after missed Pi run
         self.assertFalse(due(37, 29))  # previous job started late
         self.assertTrue(due(37, 27))
 
