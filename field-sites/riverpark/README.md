@@ -11,13 +11,9 @@ increments remain null, and incomplete daily totals are marked in the UI.
 
 Update: `python3 scripts/riverpark/update.py`. Explicit backfill:
 `python3 scripts/riverpark/update.py --start YYYY-MM-DD`.
-The Pi publishes every 15 minutes at minutes 05, 20, 35 and 50.
-GitHub Actions checks at minutes 07, 22, 37 and 52 as a backup. It skips
-updates if the archive was refreshed in the last ten minutes or if a Pi
-run is due within two minutes or started in the last minute. Scheduled
-checks can be delayed. Manual dispatch bypasses the timing checks. After
-pushing, the workflow requests a Pages build only if GitHub has not already
-started one.
+Only pi5 schedules updates. It publishes every 15 minutes at minutes 05,
+20, 35 and 50. The Pi's Git push triggers GitHub Pages. The separate weather
+workflow is available for manual recovery and has no schedule.
 
 A visible dashboard checks the manifest every minute and when the tab becomes
 visible. It reloads the series when the publication time changes. The status

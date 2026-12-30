@@ -1,26 +1,10 @@
 import unittest
 from datetime import datetime, timedelta
-from update import scheduled_update_due, rain_increment, summarize, TZ, STEP
+from update import rain_increment, summarize, TZ, STEP
 
 
 def row(t, total=0, daily=0):
     return [t, 60, 70, 2, 4, 180, total, daily, 0]
-
-
-class ScheduleTests(unittest.TestCase):
-    def test_delayed_jobs_and_pi_window(self):
-        start = datetime(2026, 12, 29, 18, tzinfo=TZ)
-        def due(minute, last):
-            return scheduled_update_due({'updated': start.replace(minute=last).isoformat()},
-                                        start.replace(minute=minute))
-        self.assertFalse(due(22, 20))  # Pi succeeded
-        self.assertTrue(due(22, 7))    # Pi offline
-        self.assertFalse(due(19, 5))   # delayed job near the Pi run
-        self.assertFalse(due(34, 20))  # 35 past the hour belongs to the Pi
-        self.assertFalse(due(51, 35))  # allow the 50-minute run to finish
-        self.assertTrue(due(52, 35))   # fallback after missed Pi run
-        self.assertFalse(due(37, 29))  # previous job started late
-        self.assertTrue(due(37, 27))
 
 
 class RainTests(unittest.TestCase):

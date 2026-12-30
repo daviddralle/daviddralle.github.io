@@ -1,8 +1,6 @@
 name: Update River Park weather
 on:
-  # Allow two minutes for each Pi run before checking archive freshness.
-  schedule:
-    - cron: '7,22,37,52 * * * *'
+  # Scheduled updates run only on pi5. Manual recovery only.
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,12 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Refresh public station archive
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            python scripts/riverpark/update.py --scheduled
-          else
-            python scripts/riverpark/update.py
-          fi
+        run: python scripts/riverpark/update.py
       - name: Commit observations
         id: commit
         run: |
@@ -40,12 +33,6 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Update River Park weather observations'
           for attempt in 1 2 3; do
-            # A slow fetch can finish inside the Pi's window.
-            minute=$((10#$(date -u +%M) % 15))
-            if [[ "$GITHUB_EVENT_NAME" == schedule ]] && (( minute >= 3 && minute <= 6 )); then
-              echo "Leaving the next update to the Pi or the next scheduled check."
-              exit 0
-            fi
             if git push origin HEAD:master; then
               echo 'changed=true' >> "$GITHUB_OUTPUT"
               exit 0
