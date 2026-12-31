@@ -27,29 +27,39 @@ const RanchoStorage=(()=>{
     4:[3.5,10,20,30,45,60],5:[3.5,10,20,30,45,60,75],
     6:[3.5,10,20,30,40,45,60,75,90]
   };
+  const layerCm=15;
   function groDepths(segments,temperature=false){
     if(!thermistors[segments])throw Error('Unknown GroPoint profile length');
     // Moisture channels represent intervals. Temperature channels are points.
-    return temperature?thermistors[segments]:Array.from({length:segments+1},(_,i)=>15*i);
+    return temperature?thermistors[segments]:Array.from({length:segments},(_,i)=>layerCm*(i+0.5));
   }
   function depthLabels(segments,temperature=false){
     const z=groDepths(segments,temperature);
     if(temperature)return z.map(cm=>cm+' cm');
-    return z.slice(1).map((cm,i)=>z[i]+'–'+cm+' cm');
+    return z.map(cm=>(cm-layerCm/2)+'–'+(cm+layerCm/2)+' cm');
   }
-  // Only interpolate between adjacent probes in the same logger record.
+  // As at Sheep Camp, locate each layer mean at its midpoint. Hold only
+  // the outer half-layers constant. Never extrapolate point temperatures.
   function atDepth(depths,values,z,layers=false){
-    if(!values||z<depths[0]||z>depths.at(-1))return null;
-    // A boundary belongs to the deeper layer, except at the bottom of the probe.
+    if(!values)return null;
     if(layers){
-      const next=depths.findIndex(d=>d>z);
-      return values[next<0?values.length-1:next-1]??null;
+      if(z<0||z>depths.at(-1)+layerCm/2)return null;
+      z=Math.max(depths[0],Math.min(depths.at(-1),z));
     }
+    if(z<depths[0]||z>depths.at(-1))return null;
     const j=depths.findIndex(d=>d>=z);
     if(z===depths[j])return values[j];
     const a=values[j-1],b=values[j];
     if(!Number.isFinite(a)||!Number.isFinite(b))return null;
     return a+(b-a)*(z-depths[j-1])/(depths[j]-depths[j-1]);
+  }
+  // Linear in time only between consecutive half-hour samples. At a gap,
+  // keep each observation within its own half-hour cell, including isolated rows.
+  function profileColumn(data,x){
+    const i=Math.floor(x),f=x-i,a=data[i],b=data[i+1];
+    if(!f||!a||!b)return data[Math.round(x)];
+    return a.map((v,j)=>Number.isFinite(v)&&Number.isFinite(b[j])?
+      v+(b[j]-v)*f:(f<0.5?v:b[j]));
   }
   // Fixed daily medians from complete days. Never re-zero at the viewport edge.
   const dry={
@@ -67,6 +77,6 @@ const RanchoStorage=(()=>{
     const water=total(profile,values);
     return water==null?null:Math.round((water-dry[profile].mm)*1e6)/1e6;
   }
-  return {nest,reference,mm,atDepth,groDepths,depthLabels,dry,total,delta};
+  return {nest,reference,mm,layerCm,atDepth,profileColumn,groDepths,depthLabels,dry,total,delta};
 })();
 if(typeof module!=='undefined')module.exports=RanchoStorage;

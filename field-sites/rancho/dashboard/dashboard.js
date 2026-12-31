@@ -57,9 +57,10 @@ function addProfile(container,name,g,depths,temperature){
     item.append(v);legend.append(item);return v;
   });
   const canvas=node.querySelector('canvas'),sample=el('output',undefined,'sample');
-  canvas.setAttribute('aria-label',name+' '+title.toLowerCase()+' by time and depth, '+depths[0]+' to '+depths.at(-1)+' cm ('+g.unit+')');
+  const top=gro?0:depths[0],bottom=depths.at(-1)+(layers?RanchoStorage.layerCm/2:0);
+  canvas.setAttribute('aria-label',name+' '+title.toLowerCase()+' by time and depth, '+top+' to '+bottom+' cm ('+g.unit+')');
   node.querySelector('.bottom').replaceChildren(el('span'),sample);
-  const p={g,node,canvas,low,high,step,palette,readings,sample,depths,layers,gro,top:gro?0:depths[0],places:gro?1:temperature?2:3};
+  const p={g,node,canvas,low,high,step,palette,readings,sample,depths,layers,gro,top,bottom,places:gro?1:temperature?2:3};
   canvas.onpointerdown=canvas.onpointermove=e=>{
     if(!p.chart)return;
     const {x,y}=p.chart.scales,rect=canvas.getBoundingClientRect();
@@ -80,12 +81,13 @@ function profileRaster(p,w,h){
   const ctx=raster.getContext('2d'),img=ctx.createImageData(w,h);
   const rgb=p.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
   const depths=p.depths;
-  // One column per displayed pixel, snapped to the nearest half-hour.
+  // Smooth the GroPoint display only. Hover and downloads use logger timestamps.
   for(let x=0;x<w;x++){
-    const values=p.data[Math.round(x/(w-1)*(slots.length-1))];
+    const slot=x/(w-1)*(slots.length-1);
+    const values=p.gro?RanchoStorage.profileColumn(p.data,slot):p.data[Math.round(slot)];
     if(!values)continue;
     for(let y=0;y<h;y++){
-      const z=p.top+(depths.at(-1)-p.top)*y/(h-1);
+      const z=p.top+(p.bottom-p.top)*y/(h-1);
       const v=RanchoStorage.atDepth(depths,values,z,p.layers);
       if(v==null)continue;
       const pos=Math.max(0,Math.min(1,(v-p.min)/(p.max-p.min)))*(rgb.length-1);
@@ -107,17 +109,12 @@ function updateProfile(p){
     p.sample.textContent=p.data[i]?.some(Number.isFinite)?'':'No reading';
     return;
   }
-  if(z<p.top||z>p.depths.at(-1)){
+  if(z<p.top||z>p.bottom){
     p.sample.textContent='';
     return;
   }
   const v=RanchoStorage.atDepth(p.depths,p.data[i],z,p.layers);
-  if(p.layers){
-    const layer=p.g.names[Math.min(Math.floor(z/15),p.g.names.length-1)];
-    p.sample.textContent=layer+' · '+(v==null?'—':v.toFixed(places)+p.g.unit);
-    return;
-  }
-  const kind=p.depths.includes(z)?'Measured':'Estimated';
+  const kind=p.depths.includes(z)?(p.layers?'Layer mean':'Measured'):'Estimated';
   p.sample.textContent=z+' cm · '+(v==null?'—':kind+' '+v.toFixed(places)+' '+p.g.unit);
 }
 function plotProfile(p,map){
@@ -133,7 +130,8 @@ function plotProfile(p,map){
     for(const v of values)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
   }
   const empty=p.node.querySelector('.empty');
-  empty.hidden=p.layers?p.last>=0:p.data.some(v=>v?.some((a,j)=>Number.isFinite(a)&&Number.isFinite(v[j+1])));
+  const adjacent=p.data.some(v=>v?.some((a,j)=>Number.isFinite(a)&&Number.isFinite(v[j+1])));
+  empty.hidden=adjacent||(p.layers&&p.data.some(v=>Number.isFinite(v?.[0])||Number.isFinite(v?.at(-1))));
   empty.textContent=!expectedRows(p.g.table)?'Before the first GroPoint P reading.':
     p.last<0?'No readings in this period.':'No adjacent probes with data in this period.';
   p.low.parentElement.hidden=!empty.hidden;
@@ -155,7 +153,7 @@ function plotProfile(p,map){
     type:'line',data:{labels:slots,datasets:[]},plugins:[heat,guide],
     options:{animation:false,responsive:true,maintainAspectRatio:false,events:[],
       plugins:{legend:{display:false},tooltip:{enabled:false}},
-      scales:{x:timeAxis(),y:{type:'linear',reverse:true,min:p.top,max:p.depths.at(-1),
+      scales:{x:timeAxis(),y:{type:'linear',reverse:true,min:p.top,max:p.bottom,
         afterFit:s=>{s.width=57},grid:{display:false},
         title:{display:true,text:'Depth (cm)',color:'#a6bbc0',padding:0},
         ticks:{stepSize:p.gro?15:10,color:'#a6bbc0'}}}

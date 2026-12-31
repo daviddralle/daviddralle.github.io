@@ -38,16 +38,23 @@ for(const bad of [null,undefined,[],[10,10,10,10],[10,10,10,null,10],[10,10,10,N
 assert.equal(delta('north',[null,.3,.2]),null);
 assert.equal(delta('7',[0,null,0,0]),null);
 
-const {groDepths,atDepth}=require('../../field-sites/rancho/dashboard/storage.js');
-const edges=groDepths(5),water=[11,12,null,0,15];
-assert.deepEqual(edges,[0,15,30,45,60,75]);
-assert.deepEqual(groDepths(4),[0,15,30,45,60]);
-for(const [z,v] of [[0,11],[14.9,11],[15,12],[35,null],[45,0],[55,0],[60,15],[75,15],[76,null]]){
-  assert.equal(atDepth(edges,water,z,true),v);
+const {groDepths,atDepth,profileColumn}=require('../../field-sites/rancho/dashboard/storage.js');
+const centers=groDepths(5),water=[10,12,null,0,16];
+assert.deepEqual(centers,[7.5,22.5,37.5,52.5,67.5]);
+assert.deepEqual(groDepths(4),[7.5,22.5,37.5,52.5]);
+for(const [z,v] of [[0,10],[7.5,10],[15,11],[22.5,12],[30,null],[45,null],[52.5,0],[60,8],[67.5,16],[75,16],[76,null]]){
+  assert.equal(atDepth(centers,water,z,true),v);
 }
-assert.equal(atDepth(edges,undefined,25,true),null);
+assert.equal(atDepth(centers,undefined,25,true),null);
 const depths=groDepths(4,true),temps=[8,10,null,12,15,18];
 assert.deepEqual(depths,[3.5,10,20,30,45,60]);
 for(const [z,v] of [[0,null],[3.5,8],[6.75,9],[10,10],[15,null],[20,null],[25,null],[35,13],[60,18],[61,null]]){
   assert.equal(atDepth(depths,temps,z),v);
 }
+const records=[[0,8],[4,12],undefined,[10,null],[14,20]];
+assert.deepEqual(profileColumn(records,.25),[1,9]);
+assert.deepEqual(profileColumn(records,1),[4,12]);
+assert.equal(profileColumn(records,1.75),undefined);
+assert.equal(profileColumn(records,2.25),undefined);
+assert.deepEqual(profileColumn(records,3.25),[11,null]);
+assert.deepEqual(profileColumn(records,4),[14,20]);

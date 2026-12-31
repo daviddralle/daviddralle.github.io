@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="../rancho.css?v=2141db7f2eeb">
   <link rel="stylesheet" href="dashboard.css?v=7">
   <script defer src="../../sfpuc/dashboard/vendor/chart.umd.min.js"></script>
-  <script defer src="storage.js?v=4"></script>
-  <script defer src="dashboard.js?v=10"></script>
+  <script defer src="storage.js?v=5"></script>
+  <script defer src="dashboard.js?v=11"></script>
 </head>
 <body>
 <nav class="site-nav" aria-label="Rancho Venada views"><a href="/field-sites/">← Field sites</a><div><a href="../">Weather</a><a href="./" aria-current="page">Data</a><a href="../atlas/">Field Atlas</a></div></nav>
@@ -48,7 +48,7 @@
   <section class="gro-section" id="gropoint-p" aria-labelledby="p-title" hidden>
     <div class="nest-heading">
       <h2 id="p-title">GroPoint P</h2>
-      <span>0–75 cm nominal depth · Moisture in 15 cm layers · First reading Dec 23, 2026 at 15:00</span>
+      <span>0–75 cm nominal depth · Interpolated profiles · First reading Dec 23, 2026 at 15:00</span>
       <button type="button" class="delta-toggle" aria-pressed="false" aria-label="GroPoint P Δ Storage">Δ Storage</button>
     </div>
     <p class="warning" id="p-note" hidden></p>
@@ -57,7 +57,7 @@
   <section class="gro-section" id="gropoint-7" aria-labelledby="gro7-title">
     <div class="nest-heading">
       <h2 id="gro7-title">GroPoint 7</h2>
-      <span>0–60 cm nominal depth · Moisture in 15 cm layers · Half-hour averages</span>
+      <span>0–60 cm nominal depth · Interpolated profiles · Half-hour averages</span>
       <button type="button" class="delta-toggle" aria-pressed="false" aria-label="GroPoint 7 Δ Storage">Δ Storage</button>
     </div>
     <div class="gro-plots" id="gro7-plots"></div>
@@ -85,7 +85,7 @@
       <p>The Campbell CR1000X at Mountain House stores half-hourly records. The Raspberry Pi checks for new data twice an hour. This page checks for published changes every ten minutes. Times follow the logger clock without a time zone adjustment. Charts leave missing intervals blank except for rainfall during the December 2026 outage.</p>
       <p>The series starts at the last PC400 download on November 23, 2026. The logger recorded intermittently during the first part of this period. Missing intervals count half-hour slots without a stored row. For GroPoint P, the count starts at its first record. A stored row can contain missing measurements. CSV files leave those fields blank and retain zeros as recorded. The logger table downloads and coverage counts retain the original Campbell records.</p>
       <p>The August 2021 installation notes place CS650 probes 1, 2 and 5 under the north-slope trees at 20, 40 and 60 cm. The probes run roughly parallel to the slope. Probe 3 is in the south hollow at 17 cm and probe 4 is on the south slope at 20 cm. Both are excluded from the north profile.</p>
-      <p>Each colored column represents one half-hour record. GroPoint moisture colors show the average for each 15 cm layer. For GroPoint temperatures and both CS650 profiles, colors vary linearly between adjacent probes. Missing readings leave gaps. Colors span the selected period’s range, rounded outward. The numbers below the profiles are measured values.</p>
+      <p>GroPoint profiles use linear interpolation between consecutive half-hour readings and between adjacent depths. We place each 15 cm moisture average at the layer midpoint and hold the outer values constant over the first and last 7.5 cm. Temperature colors start at the shallowest sensor. CS650 profiles interpolate only in depth. Missing readings leave gaps. Colors span the selected period’s range, rounded outward. The numbers below the profiles show the original measurements at the nearest half hour.</p>
       <p><strong>North-slope storage with Δ Storage off</strong> estimates water stored above a common reference VWC from the surface to 60 cm. The reference is the lowest VWC at any of the three depths in the full dashboard record since November 23, 2026. It stays the same across date selections and updates if a drier reading arrives. <span id="storage-ref"></span></p>
       <p>We assume uniform water content from the surface to 20 cm using the 20 cm reading, then interpolate linearly between probes down to 60 cm. With VWC in m³/m³, storage in mm equals 100 × (3θ₂₀ + 2θ₄₀ + θ₆₀ − 6θₘᵢₙ). We omit intervals missing any probe. Window change compares the two endpoints and requires both. The storage CSV includes the three measured values, reference VWC and calculated storage.</p>
       <p><strong>GroPoint depths.</strong> Water content represents 15 cm layers. The shallowest temperature sensor is at 3.5 cm. Labels use <a href="https://www.gropoint.com/products/soil-sensors/gropoint-profile">GroPoint Profile specifications</a> measured from the top of the sensing area. Field burial offsets are unverified. Hover over a depth to see its original logger field. Raw CSVs retain those fields.</p>
