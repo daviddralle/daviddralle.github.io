@@ -30,52 +30,50 @@ function group(title,table,keys,names,bar=false){
 const northNest=RanchoStorage.nest;
 const profiles=[];
 function setupProfiles(){
-  // Use the same moisture and temperature palettes as Sheep Camp.
-  for(const [field,title,palette,step] of [
-    ['VWC','Soil moisture',['#ffffd9','#c7e9b4','#41b6c4','#225ea8','#081d58'],0.01],
-    ['SoilT','Soil temperature',['#2b59a3','#82b6c9','#f2f0e6','#e5aa65','#b4482c'],1]
-  ]){
-    const g=group(title,ids.soil,northNest.map(s=>field+'_'+s.id+'_Avg'),northNest.map(s=>s.cm+' cm'));
-    const node=$('panel').content.firstElementChild.cloneNode(true);
-    const key=el('div',undefined,'color-key'),ramp=el('i');
-    ramp.style.background='linear-gradient(to right,'+palette.join(',')+')';
-    const low=el('span'),high=el('span');
-    key.append(low,ramp,high,el('span',g.unit));
-    node.querySelector('.heading').replaceChildren(el('h3',title),key);
-    const legend=node.querySelector('.legend');
-    legend.className='readings';
-    const readings=g.names.map((name,j)=>{
-      const item=el('span',name),v=el('b');
-      item.title='CS650 #'+northNest[j].id+' · '+g.keys[j];
-      item.append(v);legend.append(item);return v;
-    });
-    const canvas=node.querySelector('canvas'),sample=el('output',undefined,'sample');
-    canvas.setAttribute('aria-label','North slope '+title.toLowerCase()+' by time and depth, 20 to 60 cm ('+g.unit+')');
-    node.querySelector('.bottom').replaceChildren(el('span'),sample);
-    const p={g,node,canvas,low,high,step,palette,readings,sample,depths:northNest.map(s=>s.cm)};
-    canvas.onpointerdown=canvas.onpointermove=e=>{
-      if(!p.chart)return;
-      const {x,y}=p.chart.scales,rect=canvas.getBoundingClientRect();
-      const px=e.clientX-rect.left,py=e.clientY-rect.top;
-      if(px<x.left||px>x.right||py<y.top||py>y.bottom)return cursor(null);
-      cursor(x.getValueForPixel(px),Math.round(y.getValueForPixel(py)));
-    };
-    canvas.onpointerleave=e=>{if(e.pointerType!=='touch')cursor(null)};
-    canvas.onpointercancel=()=>cursor(null);
-    $('profiles').append(node);
-    profiles.push(p);
+  for(const field of ['VWC','SoilT']){
+    const temperature=field==='SoilT';
+    const g=group(temperature?'Soil temperature':'Soil moisture',ids.soil,
+      northNest.map(s=>field+'_'+s.id+'_Avg'),northNest.map(s=>s.cm+' cm'));
+    addProfile($('profiles'),'North slope',g,northNest.map(s=>s.cm),temperature);
   }
 }
-
-// Only interpolate between adjacent probes in the same logger record.
-function atDepth(depths,values,z){
-  if(!values||z<depths[0]||z>depths.at(-1))return null;
-  const j=depths.findIndex(d=>d>=z);
-  if(z===depths[j])return values[j];
-  const a=values[j-1],b=values[j];
-  if(!Number.isFinite(a)||!Number.isFinite(b))return null;
-  return a+(b-a)*(z-depths[j-1])/(depths[j]-depths[j-1]);
+function addProfile(container,name,g,depths,temperature){
+  const gro=g.table!==ids.soil,layers=gro&&!temperature;
+  const title=temperature?'Soil temperature':'Soil moisture';
+  const step=temperature||gro?1:0.01;
+  const palette=temperature?['#2b59a3','#82b6c9','#f2f0e6','#e5aa65','#b4482c']:
+    ['#ffffd9','#c7e9b4','#41b6c4','#225ea8','#081d58'];
+  const node=$('panel').content.firstElementChild.cloneNode(true);
+  const key=el('div',undefined,'color-key'),ramp=el('i');
+  ramp.style.background='linear-gradient(to right,'+palette.join(',')+')';
+  const low=el('span'),high=el('span');
+  key.append(low,ramp,high,el('span',g.unit));
+  node.querySelector('.heading').replaceChildren(el('h3',title),key);
+  const legend=node.querySelector('.legend');
+  legend.className='readings';
+  const readings=g.names.map((name,j)=>{
+    const item=el('span',name),v=el('b');
+    item.title=gro?g.keys[j]:'CS650 #'+northNest[j].id+' · '+g.keys[j];
+    item.append(v);legend.append(item);return v;
+  });
+  const canvas=node.querySelector('canvas'),sample=el('output',undefined,'sample');
+  canvas.setAttribute('aria-label',name+' '+title.toLowerCase()+' by time and depth, '+depths[0]+' to '+depths.at(-1)+' cm ('+g.unit+')');
+  node.querySelector('.bottom').replaceChildren(el('span'),sample);
+  const p={g,node,canvas,low,high,step,palette,readings,sample,depths,layers,gro,top:gro?0:depths[0],places:gro?1:temperature?2:3};
+  canvas.onpointerdown=canvas.onpointermove=e=>{
+    if(!p.chart)return;
+    const {x,y}=p.chart.scales,rect=canvas.getBoundingClientRect();
+    const px=e.clientX-rect.left,py=e.clientY-rect.top;
+    if(px<x.left||px>x.right||py<y.top||py>y.bottom)return cursor(null);
+    cursor(x.getValueForPixel(px),Math.round(y.getValueForPixel(py)*2)/2);
+  };
+  canvas.onpointerleave=e=>{if(e.pointerType!=='touch')cursor(null)};
+  canvas.onpointercancel=()=>cursor(null);
+  node.classList.add('heatmap');
+  container.append(node);
+  profiles.push(p);
 }
+
 function profileRaster(p,w,h){
   const raster=el('canvas');
   raster.width=w;raster.height=h;
@@ -87,8 +85,8 @@ function profileRaster(p,w,h){
     const values=p.data[Math.round(x/(w-1)*(slots.length-1))];
     if(!values)continue;
     for(let y=0;y<h;y++){
-      const z=depths[0]+(depths.at(-1)-depths[0])*y/(h-1);
-      const v=atDepth(depths,values,z);
+      const z=p.top+(depths.at(-1)-p.top)*y/(h-1);
+      const v=RanchoStorage.atDepth(depths,values,z,p.layers);
       if(v==null)continue;
       const pos=Math.max(0,Math.min(1,(v-p.min)/(p.max-p.min)))*(rgb.length-1);
       const i=Math.min(rgb.length-2,Math.floor(pos)),j=(y*w+x)*4;
@@ -101,15 +99,24 @@ function profileRaster(p,w,h){
 }
 function updateProfile(p){
   const i=selectedAt??p.last;
-  const places=p.step===1?2:3;
+  const places=p.places;
   p.readings.forEach((el,j)=>{el.textContent=p.data[i]?.[j]?.toFixed(places)??'—'});
   p.node.querySelector('.bottom span').textContent=i<0?'No records':label(slots[i]);
   const z=selectedDepth;
   if(z==null){
-    p.sample.textContent=p.data[i]?'':'No reading';
+    p.sample.textContent=p.data[i]?.some(Number.isFinite)?'':'No reading';
     return;
   }
-  const v=atDepth(p.depths,p.data[i],z);
+  if(z<p.top||z>p.depths.at(-1)){
+    p.sample.textContent='';
+    return;
+  }
+  const v=RanchoStorage.atDepth(p.depths,p.data[i],z,p.layers);
+  if(p.layers){
+    const layer=p.g.names[Math.min(Math.floor(z/15),p.g.names.length-1)];
+    p.sample.textContent=layer+' · '+(v==null?'—':v.toFixed(places)+p.g.unit);
+    return;
+  }
   const kind=p.depths.includes(z)?'Measured':'Estimated';
   p.sample.textContent=z+' cm · '+(v==null?'—':kind+' '+v.toFixed(places)+' '+p.g.unit);
 }
@@ -119,15 +126,16 @@ function plotProfile(p,map){
     const row=map.get(t);
     return row&&p.g.cols.map(col=>row[col]);
   });
-  p.last=p.data.findLastIndex(Boolean);
+  p.last=p.data.findLastIndex(v=>v?.some(Number.isFinite));
   let lo=Infinity,hi=-Infinity;
   for(const values of p.data){
     if(!values)continue;
     for(const v of values)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
   }
   const empty=p.node.querySelector('.empty');
-  empty.hidden=p.data.some(v=>v?.some((a,j)=>Number.isFinite(a)&&Number.isFinite(v[j+1])));
-  empty.textContent=p.last<0?'No records in this period.':'No adjacent probes with data in this period.';
+  empty.hidden=p.layers?p.last>=0:p.data.some(v=>v?.some((a,j)=>Number.isFinite(a)&&Number.isFinite(v[j+1])));
+  empty.textContent=!expectedRows(p.g.table)?'Before the first GroPoint P reading.':
+    p.last<0?'No readings in this period.':'No adjacent probes with data in this period.';
   p.low.parentElement.hidden=!empty.hidden;
   updateProfile(p);
   if(!empty.hidden)return;
@@ -147,10 +155,10 @@ function plotProfile(p,map){
     type:'line',data:{labels:slots,datasets:[]},plugins:[heat,guide],
     options:{animation:false,responsive:true,maintainAspectRatio:false,events:[],
       plugins:{legend:{display:false},tooltip:{enabled:false}},
-      scales:{x:timeAxis(),y:{type:'linear',reverse:true,min:p.depths[0],max:p.depths.at(-1),
+      scales:{x:timeAxis(),y:{type:'linear',reverse:true,min:p.top,max:p.depths.at(-1),
         afterFit:s=>{s.width=57},grid:{display:false},
         title:{display:true,text:'Depth (cm)',color:'#a6bbc0',padding:0},
-        ticks:{stepSize:10,color:'#a6bbc0'}}}
+        ticks:{stepSize:p.gro?15:10,color:'#a6bbc0'}}}
     }
   });
 }
@@ -161,8 +169,8 @@ function storageToggle(section,redraw){
   const button=$(section).querySelector('.delta-toggle');
   button.onclick=()=>{
     if(!slots.length)return;
-    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
     cursor(null);
+    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
     redraw();
   };
   return ()=>button.getAttribute('aria-pressed')==='true';
@@ -264,12 +272,23 @@ function groGroup(title,table,keys,segments,temperature){
   if(names.length!==keys.length)throw Error('Check depth mapping for '+keys[0]);
   return group(title,table,keys,names);
 }
+function addGroPlots(id,container,groups,segments){
+  const name='GroPoint '+id;
+  for(const [i,g] of groups.entries()){
+    const temperature=i===1;
+    addProfile(container,name,g,RanchoStorage.groDepths(segments,temperature),temperature);
+  }
+  addPanel(name,[groups[0]],container,id);
+  addPanel(name,[groups[1]],container);
+}
 function setupProbe(){
+  const groups=[];
   for(const [prefix,title,count] of [['groMP_','Water content',5],['groTP_','Temperature',7]]){
     const keys=Array.from({length:count},(_,i)=>prefix+(i+1));
     const g=groGroup(title,ids.probe,keys,5,prefix==='groTP_');
-    addPanel('GroPoint P',[g],$('p-plots'),prefix==='groMP_'?'P':null);
+    groups.push(g);
   }
+  addGroPlots('P',$('p-plots'),groups,5);
   $('gropoint-p').hidden=false;
 }
 function setup(){
@@ -284,14 +303,16 @@ function setup(){
   const probeLabels=[...northNest.map(s=>'N '+s.cm+' cm'),'S hollow 17 cm','S slope 20 cm'];
   for(const [f,title] of Object.entries({VWC:'Water content',SoilT:'Temperature',EC:'Conductivity',P:'P',PA:'PA',VR:'VR'}))
     soil.push(group(title,ids.soil,sensors.map(i=>f+'_'+i+'_Avg'),probeLabels));
+  const gro7=[];
   for(const n of [6,7,8,9])for(const type of ['M','T']){
     const keys=meta.tables[ids.gro].keys.filter(k=>k.startsWith('gro'+type+n+'_'));
     const name='GroPoint '+n;
     const title=type==='M'?'Water content':'Temperature';
     const g=groGroup(title,ids.gro,keys,n===6?6:4,type==='T');
     soil.push({...g,title:name+' · '+title});
-    if(n===7)addPanel(name,[g],$('gro7-plots'),type==='M'?'7':null);
+    if(n===7)gro7.push(g);
   }
+  addGroPlots('7',$('gro7-plots'),gro7,4);
   for(const [groups,table,options] of [
     [sap,ids.sap,{TotalSapFlow:'Total flow',Vh_Outer:'Heat velocity · outer',Vh_Inner:'Heat velocity · inner',Alpha_Outer:'Alpha · outer',Alpha_Inner:'Alpha · inner',Beta_Outer:'Beta · outer',Beta_Inner:'Beta · inner',Tmax_Outer:'Tmax · outer',Tmax_Inner:'Tmax · inner'}],
     [stem,ids.stem,{SWC_Outer:'Water content · outer',SWC_Inner:'Water content · inner',Heat_Capacity_Outer:'Heat capacity · outer',Heat_Capacity_Inner:'Heat capacity · inner',Pulse_Energy:'Pulse energy',Pulse_Duration:'Pulse duration'}]
@@ -420,7 +441,7 @@ const guide={id:'cursor',afterDatasetsDraw(chart){
   const x=scales.x.getPixelForValue(selectedAt);
   ctx.save();ctx.strokeStyle='#b4cbd4';ctx.setLineDash([3,3]);ctx.beginPath();
   ctx.moveTo(x,chartArea.top);ctx.lineTo(x,chartArea.bottom);ctx.stroke();
-  if(selectedDepth!=null&&chart.scales.y.options.reverse){
+  if(selectedDepth!=null&&scales.y.options.reverse&&selectedDepth>=scales.y.min&&selectedDepth<=scales.y.max){
     const y=scales.y.getPixelForValue(selectedDepth);
     ctx.strokeStyle='#10282f';ctx.setLineDash([]);ctx.lineWidth=1.5;
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();ctx.stroke();
@@ -690,8 +711,12 @@ async function load(refresh=false){
     $('error').hidden=!rainUnavailable;
     if(rainUnavailable)$('error').textContent='Ambient rainfall could not load. Showing Campbell observations only.';
     metrics();coverage();panels.forEach(plot);
-    const soilRows=new Map(rows[ids.soil].map(r=>[asTime(r[0]),r]));
-    profiles.forEach(p=>plotProfile(p,soilRows));
+    const byTable=new Map();
+    for(const p of profiles){
+      const table=p.g.table;
+      if(!byTable.has(table))byTable.set(table,new Map(rows[table].map(r=>[asTime(r[0]),r])));
+      plotProfile(p,byTable.get(table));
+    }
     plotStorage(profiles[0]);
     if(id===1&&['#north-slope','#gropoint-p','#gropoint-7'].includes(location.hash))$(location.hash.slice(1)).scrollIntoView();
   }catch(e){

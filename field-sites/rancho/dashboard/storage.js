@@ -27,10 +27,29 @@ const RanchoStorage=(()=>{
     4:[3.5,10,20,30,45,60],5:[3.5,10,20,30,45,60,75],
     6:[3.5,10,20,30,40,45,60,75,90]
   };
-  function depthLabels(segments,temperature=false){
+  function groDepths(segments,temperature=false){
     if(!thermistors[segments])throw Error('Unknown GroPoint profile length');
-    if(temperature)return thermistors[segments].map(cm=>cm+' cm');
-    return Array.from({length:segments},(_,i)=>15*i+'–'+15*(i+1)+' cm');
+    // Moisture channels represent intervals. Temperature channels are points.
+    return temperature?thermistors[segments]:Array.from({length:segments+1},(_,i)=>15*i);
+  }
+  function depthLabels(segments,temperature=false){
+    const z=groDepths(segments,temperature);
+    if(temperature)return z.map(cm=>cm+' cm');
+    return z.slice(1).map((cm,i)=>z[i]+'–'+cm+' cm');
+  }
+  // Only interpolate between adjacent probes in the same logger record.
+  function atDepth(depths,values,z,layers=false){
+    if(!values||z<depths[0]||z>depths.at(-1))return null;
+    // A boundary belongs to the deeper layer, except at the bottom of the probe.
+    if(layers){
+      const next=depths.findIndex(d=>d>z);
+      return values[next<0?values.length-1:next-1]??null;
+    }
+    const j=depths.findIndex(d=>d>=z);
+    if(z===depths[j])return values[j];
+    const a=values[j-1],b=values[j];
+    if(!Number.isFinite(a)||!Number.isFinite(b))return null;
+    return a+(b-a)*(z-depths[j-1])/(depths[j]-depths[j-1]);
   }
   // Fixed daily medians from complete days. Never re-zero at the viewport edge.
   const dry={
@@ -48,6 +67,6 @@ const RanchoStorage=(()=>{
     const water=total(profile,values);
     return water==null?null:Math.round((water-dry[profile].mm)*1e6)/1e6;
   }
-  return {nest,reference,mm,depthLabels,dry,total,delta};
+  return {nest,reference,mm,atDepth,groDepths,depthLabels,dry,total,delta};
 })();
 if(typeof module!=='undefined')module.exports=RanchoStorage;
