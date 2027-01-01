@@ -1,0 +1,20 @@
+{
+"TableRV":[
+["2027-01-01 00:00:00",322,13.18,5.228,0.0,0.0,0.0,0.0,5.899,6.274,5.565,84.2,80.0,0.442,0.795,0.0,25.92,0.0,972.0765380859375]
+],
+"SoilMoisture":[
+["2027-01-01 00:00:00",322,0.454,0.297,9.65,31.35,3.881,1.861,0.437,0.253,10.62,29.04,3.759,1.75,null,null,null,null,null,null,null,null,null,null,null,null,0.344,0.184,11.52,19.89,3.352,1.531]
+],
+"GropointTable":[
+["2027-01-01 00:00:00",322,null,null,null,null,null,null,44.3,48.2,53.7,56.5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,10.0,10.2,11.2,11.1,11.6,null,null,null,null,null,null,null,null,null,null,null,null]
+],
+"Sap_Flow_Data":[
+["2027-01-01 00:00:00",320,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+],
+"Stem_Water_Data":[
+["2027-01-01 00:00:00",320,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+],
+"GroPointP":[
+["2027-01-01 00:00:00",322,25.9,30.8,29.2,8.8,26.7,6.1,8.1,9.9,10.9,12.0,13.1,14.8]
+]
+}
