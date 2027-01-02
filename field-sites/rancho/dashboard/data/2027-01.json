@@ -46,7 +46,8 @@
 ["2027-01-01 21:30:00",365,13.17,5.446,0.0,0.0,0.0,0.0,6.827,6.938,6.633,68.82,67.0,1.251,2.891,0.261,225.5,0.0,965.5560302734375],
 ["2027-01-01 22:00:00",366,13.16,5.121,0.0,0.0,0.0,0.0,6.413,6.637,6.23,71.48,68.79,0.692,1.205,0.028,127.5,0.0,965.7763671875],
 ["2027-01-01 22:30:00",367,13.17,4.841,0.0,0.0,0.0,0.0,6.486,6.616,6.29,71.52,69.95,1.721,2.49,0.824,145.5,0.0,965.96240234375],
-["2027-01-01 23:00:00",368,13.17,4.905,0.0,0.0,0.0,0.0,6.428,6.556,6.251,71.38,68.89,0.738,1.315,0.335,343.3,0.0,965.9827880859375]
+["2027-01-01 23:00:00",368,13.17,4.905,0.0,0.0,0.0,0.0,6.428,6.556,6.251,71.38,68.89,0.738,1.315,0.335,343.3,0.0,965.9827880859375],
+["2027-01-01 23:30:00",369,13.16,4.692,0.0,0.0,0.0,0.0,6.223,6.254,6.173,72.19,70.9,0.662,1.747,0.04,180.9,0.0,966.5508422851562]
 ],
 "SoilMoisture":[
 ["2027-01-01 00:00:00",322,0.454,0.297,9.65,31.35,3.881,1.861,0.437,0.253,10.62,29.04,3.759,1.75,null,null,null,null,null,null,null,null,null,null,null,null,0.344,0.184,11.52,19.89,3.352,1.531],
@@ -95,7 +96,8 @@
 ["2027-01-01 21:30:00",365,0.446,0.289,9.48,30.23,3.837,1.837,0.43,0.249,10.5,28.23,3.727,1.738,null,null,null,null,null,null,null,null,null,null,null,null,0.342,0.187,11.52,19.7,3.346,1.539],
 ["2027-01-01 22:00:00",366,0.446,0.288,9.46,30.21,3.836,1.836,0.429,0.25,10.55,28.19,3.725,1.739,null,null,null,null,null,null,null,null,null,null,null,null,0.342,0.187,11.51,19.7,3.346,1.54],
 ["2027-01-01 22:30:00",367,0.445,0.288,9.39,30.15,3.834,1.835,0.43,0.248,10.49,28.22,3.725,1.734,null,null,null,null,null,null,null,null,null,null,null,null,0.341,0.188,11.51,19.67,3.345,1.542],
-["2027-01-01 23:00:00",368,0.445,0.288,9.33,30.11,3.833,1.836,0.429,0.249,10.52,28.16,3.724,1.739,null,null,null,null,null,null,null,null,null,null,null,null,0.341,0.187,11.52,19.68,3.345,1.54]
+["2027-01-01 23:00:00",368,0.445,0.288,9.33,30.11,3.833,1.836,0.429,0.249,10.52,28.16,3.724,1.739,null,null,null,null,null,null,null,null,null,null,null,null,0.341,0.187,11.52,19.68,3.345,1.54],
+["2027-01-01 23:30:00",369,0.445,0.287,9.28,30.09,3.832,1.833,0.429,0.25,10.51,28.16,3.724,1.741,null,null,null,null,null,null,null,null,null,null,null,null,0.342,0.186,11.53,19.68,3.345,1.539]
 ],
 "GropointTable":[
 ["2027-01-01 00:00:00",322,null,null,null,null,null,null,44.3,48.2,53.7,56.5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,10.0,10.2,11.2,11.1,11.6,null,null,null,null,null,null,null,null,null,null,null,null],
@@ -144,7 +146,8 @@
 ["2027-01-01 21:30:00",365,null,null,null,null,null,null,43.5,47.5,53.0,56.0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.7,9.8,10.1,11.1,11.1,11.5,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2027-01-01 22:00:00",366,null,null,null,null,null,null,43.5,47.5,53.0,56.0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.6,9.7,10.1,11.1,11.1,11.6,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2027-01-01 22:30:00",367,null,null,null,null,null,null,43.4,47.5,53.0,56.0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.6,9.7,10.1,11.1,11.1,11.6,null,null,null,null,null,null,null,null,null,null,null,null],
-["2027-01-01 23:00:00",368,null,null,null,null,null,null,43.4,47.4,53.0,56.0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.5,9.7,10.1,11.1,11.1,11.6,null,null,null,null,null,null,null,null,null,null,null,null]
+["2027-01-01 23:00:00",368,null,null,null,null,null,null,43.4,47.4,53.0,56.0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.5,9.7,10.1,11.1,11.1,11.6,null,null,null,null,null,null,null,null,null,null,null,null],
+["2027-01-01 23:30:00",369,null,null,null,null,null,null,43.4,47.4,53.0,56.0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,9.5,9.7,10.1,11.1,11.1,11.6,null,null,null,null,null,null,null,null,null,null,null,null]
 ],
 "Sap_Flow_Data":[
 ["2027-01-01 00:00:00",320,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
@@ -193,7 +196,8 @@
 ["2027-01-01 21:30:00",363,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2027-01-01 22:00:00",364,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2027-01-01 22:30:00",365,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-["2027-01-01 23:00:00",366,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+["2027-01-01 23:00:00",366,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+["2027-01-01 23:30:00",367,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
 ],
 "Stem_Water_Data":[
 ["2027-01-01 00:00:00",320,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
@@ -242,7 +246,8 @@
 ["2027-01-01 21:30:00",363,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2027-01-01 22:00:00",364,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 ["2027-01-01 22:30:00",365,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-["2027-01-01 23:00:00",366,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+["2027-01-01 23:00:00",366,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+["2027-01-01 23:30:00",367,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
 ],
 "GroPointP":[
 ["2027-01-01 00:00:00",322,25.9,30.8,29.2,8.8,26.7,6.1,8.1,9.9,10.9,12.0,13.1,14.8],
@@ -291,6 +296,7 @@
 ["2027-01-01 21:30:00",365,24.4,29.7,28.5,8.7,26.3,5.6,7.8,9.5,10.6,12.1,13.1,14.8],
 ["2027-01-01 22:00:00",366,24.3,29.7,28.5,8.7,26.3,5.4,7.6,9.5,10.6,12.1,13.1,14.8],
 ["2027-01-01 22:30:00",367,24.3,29.7,28.5,8.7,26.3,5.3,7.5,9.4,10.6,12.1,13.1,14.8],
-["2027-01-01 23:00:00",368,24.2,29.6,28.5,8.7,26.3,5.0,7.4,9.4,10.6,12.1,13.1,14.8]
+["2027-01-01 23:00:00",368,24.2,29.6,28.5,8.7,26.3,5.0,7.4,9.4,10.6,12.1,13.1,14.8],
+["2027-01-01 23:30:00",369,24.2,29.6,28.5,8.7,26.3,4.9,7.3,9.3,10.6,12.1,13.1,14.8]
 ]
 }
